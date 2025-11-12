@@ -1,6 +1,6 @@
 import { MODES, expandSlots } from './config.js';
 import { Wheel } from './wheel.js';
-import { rgsInit, play, balance } from './api.js';
+import { rgsInit, play, balance as apiBalance, getEnv } from './api.js';
 
 const canvas = document.getElementById('wheel');
 const wheel = new Wheel(canvas);
@@ -15,68 +15,222 @@ const btnCloseRules = document.getElementById('close-rules');
 const betDec = document.getElementById('bet-dec');
 const betInc = document.getElementById('bet-inc');
 const betLabel = document.getElementById('bet-label');
+const limitsEl = document.getElementById('limits');
+const toastEl = document.getElementById('toast');
+const rulesRtp = document.getElementById('rules-rtp');
+const rulesMax = document.getElementById('rules-maxwin');
 
 let modeKey = 'STANDARD';
 let slots = expandSlots(MODES[modeKey]);
 wheel.setSlots(slots);
 
-let betLevels = [100000,200000,400000,600000,800000,1000000]; // in 1e-6 units
-let betIndex = 5;
-function fmtMoney(x) { return (x/1_000_000).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
-function updateBetLabel(){ betLabel.textContent = '$'+fmtMoney(betLevels[betIndex]); }
+// env
+const { lang, device } = getEnv();
 
-// Mode buttons
+// money helpers
+let currency = 'USD';
+const denom = 1_000_000; // 1e-6 units
+let nf = new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmtMoneyInt(xInt) { return nf.format(xInt/denom); }
+
+// toasts
+function showToast(msg, kind='error', ms=1600){
+  toastEl.textContent = msg;
+  toastEl.className = ''; // reset
+  toastEl.classList.add('show', kind);
+  setTimeout(()=> toastEl.classList.remove('show'), ms);
+}
+
+// bet limits/config
+let config = {
+  minBet: 100000, maxBet: 1000000000, stepBet: 10000,
+  betLevels: [100000,200000,400000,600000,800000,1000000],
+};
+let betLevels = [...config.betLevels];
+let betIndex = Math.max(0, betLevels.indexOf(1_000_000));
+function clampBetIndex(i){ return Math.max(0, Math.min(betLevels.length-1, i)); }
+function updateBetLabel(){ betLabel.textContent = fmtMoneyInt(betLevels[betIndex]); }
+function updateLimitsLabel(){
+  const min = fmtMoneyInt(config.minBet), max = fmtMoneyInt(config.maxBet);
+  const step = fmtMoneyInt(config.stepBet);
+  limitsEl.textContent = `Limits: min ${min}, max ${max}, step ${step}`;
+}
+function enforceBetWithinLimits(){
+  const hasRange =
+    Number.isFinite(config.minBet) &&
+    Number.isFinite(config.maxBet) &&
+    Number.isFinite(config.stepBet) &&
+    config.maxBet > config.minBet &&
+    config.stepBet > 0;
+
+  // helper: округление до шага
+  const snap = (v) => Math.round(v / config.stepBet) * config.stepBet;
+
+  // строим «умную» лестницу, кратную step, не длиннее ~70 пунктов
+  const buildSmartLevels = (minI, maxI, stepI) => {
+    const levels = [];
+    const span = maxI - minI;
+
+    // если можно — берём ровно min..max c шагом (не более 120 пунктов)
+    if (span / stepI <= 120) {
+      for (let v = minI; v <= maxI; v += stepI) levels.push(v);
+      return levels;
+    }
+
+    // иначе делаем куски «ступенями», всё кратно step:
+    // 0.1..1 — мелкий шаг; 1..10 — крупнее; 10..100 — ещё крупнее; 100..1000 — самый крупный
+    // Шаги как множители базового шага (stepI):
+    const addRange = (from, to, mult) => {
+      let v = snap(from);
+      const inc = stepI * mult;
+      // защита от слишком длинных циклов
+      let guard = 0;
+      while (v <= to && guard++ < 5000) {
+        if (levels.length === 0 || levels[levels.length - 1] !== v) levels.push(v);
+        v += inc;
+      }
+    };
+
+    const min = minI, max = maxI;
+    const one  = Math.max(min, snap(1 * denom));
+    const ten  = Math.max(one, snap(10 * denom));
+    const hun  = Math.max(ten, snap(100 * denom));
+
+    // Блоки можно подстроить под свою экономику: множители 1x, 10x, 50x, 100x шага
+    addRange(min,  Math.min(one, max), 1);     // от min до 1 — базовый шаг
+    addRange(one,  Math.min(ten, max), 10);    // 1..10 — шаг в 10 раз крупнее
+    addRange(ten,  Math.min(hun, max), 50);    // 10..100 — шаг ×50
+    addRange(hun,  max,               100);    // 100..max — шаг ×100
+
+    // страховка: ограничим итог до ~70 значений равномерным подсэмплом
+    const cap = 70;
+    if (levels.length > cap) {
+      const sampled = [];
+      for (let i = 0; i < cap; i++) {
+        const idx = Math.round((i / (cap - 1)) * (levels.length - 1));
+        sampled.push(levels[idx]);
+      }
+      return sampled;
+    }
+    return levels;
+  };
+
+  if (hasRange) {
+    // Предпочитаем min/max/step ИГНОРИРУЯ узкий betLevels
+    const minI  = config.minBet;
+    const maxI  = config.maxBet;
+    const stepI = config.stepBet;
+
+    betLevels = buildSmartLevels(minI, maxI, stepI);
+
+  } else if (Array.isArray(config.betLevels) && config.betLevels.length) {
+    // fallback: используем присланные уровни
+    betLevels = config.betLevels.slice().sort((a,b)=>a-b);
+  } else {
+    // последний fallback — хотя бы min
+    betLevels = [config.minBet || 100000];
+  }
+
+  betIndex = clampBetIndex(betIndex);
+  updateBetLabel(); updateLimitsLabel();
+}
+
+
+// UI wiring
 document.querySelectorAll('.mode').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.mode').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    modeKey = btn.dataset.mode === 'SAFE' ? 'SAFE' : btn.dataset.mode === 'HIGH' ? 'HIGH' : 'STANDARD';
+    modeKey = ['SAFE','STANDARD','HIGH'].includes(btn.dataset.mode) ? btn.dataset.mode : 'STANDARD';
     slots = expandSlots(MODES[modeKey]);
     wheel.setSlots(slots);
   });
 });
 
-betDec.onclick = ()=>{ betIndex = Math.max(0, betIndex-1); updateBetLabel(); };
-betInc.onclick = ()=>{ betIndex = Math.min(betLevels.length-1, betIndex+1); updateBetLabel(); };
+betDec.onclick = ()=>{ betIndex = clampBetIndex(betIndex-1); updateBetLabel(); };
+betInc.onclick = ()=>{ betIndex = clampBetIndex(betIndex+1); updateBetLabel(); };
 
 btnRules.onclick = ()=> dlgRules.showModal();
 btnCloseRules.onclick = ()=> dlgRules.close();
 
 let spinning = false, autoplay = false;
-btnAuto.onclick = ()=>{ autoplay = !autoplay; btnAuto.classList.toggle('active', autoplay); if (autoplay && !spinning) spin(); };
-
-btnSpin.onclick = spin;
+btnAuto.onclick = ()=>{
+  autoplay = !autoplay;
+  btnAuto.classList.toggle('active', autoplay);
+  btnAuto.setAttribute('aria-pressed', String(autoplay));
+  if (autoplay && !spinning) spin();
+};
+btnSpin.addEventListener('click', (ev) => {
+  ev.preventDefault();
+  ev.stopPropagation();
+  ev.stopImmediatePropagation?.();
+  spin();
+});
 async function spin(){
   if (spinning) return;
-  spinning = true; btnSpin.disabled = true;
-
+  spinning = true; btnSpin.disabled = true; betDec.disabled = betInc.disabled = true;
   try {
-    const bet = betLevels[betIndex];
-    const res = await play(bet, modeKey);
+    const amount = betLevels[betIndex];
+    const res = await play(amount, modeKey);
     const outcome = res.round?.outcome || { index: 0, win: 0, mult: 0 };
-    // animate
     await wheel.spinTo(outcome.index, { duration: 1300 });
-    lblLastWin.textContent = '$' + fmtMoney(outcome.win);
-    lblBalance.textContent = '$' + fmtMoney(res.balance.amount);
+  
+    lblLastWin.textContent = fmtMoneyInt(outcome.win);
+    lblBalance.textContent = nf.format(res.balance.amount/denom);
   } catch (e) {
-    console.error(e);
-    alert('Error: ' + e.message);
+    // мэппинг кодов ошибок из RGS
+    const code = e.code || '';
+    if (code === 'ERR_IPB') showToast('Insufficient balance', 'warn');
+    else if (code === 'ERR_VAL') showToast('Invalid bet/params', 'error');
+    else if (code === 'ERR_IS')  showToast('Session expired', 'error');
+    else if (code === 'ERR_GLE') showToast('Limit exceeded', 'warn');
+    else if (code === 'ERR_LOC') showToast('Restricted location', 'error');
+    else if (code === 'ERR_MAINTENANCE') showToast('Maintenance', 'warn');
+    else showToast('Error occurred', 'error');
   } finally {
-    spinning = false; btnSpin.disabled = false;
+    spinning = false; btnSpin.disabled = false; betDec.disabled = betInc.disabled = false;
     if (autoplay) setTimeout(spin, 350);
   }
 }
 
-// Bootstrap
+// init
 (async function init(){
   try {
     const data = await rgsInit();
-    if (data.config?.betLevels) betLevels = data.config.betLevels;
+    currency = data.balance?.currency || 'USD';
+    nf = new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    lblBalance.textContent = nf.format((data.balance?.amount||0)/denom);
+
+    // применяем конфиг
+    if (data.config){
+      config = { ...config, ...data.config };
+      enforceBetWithinLimits();
+    } else {
+      updateBetLabel(); updateLimitsLabel();
+    }
+
+    // дополним Rules — если есть числа
+    if (typeof config.rtp === 'number'){
+      rulesRtp.textContent = `RTP: ${(config.rtp*100).toFixed(2)}%`;
+    }
+    if (typeof config.maxWinX === 'number' || typeof config.maxWinAbs === 'number'){
+      const x = (config.maxWinX!=null) ? `${config.maxWinX}× total bet` : null;
+      const abs = (config.maxWinAbs!=null) ? nf.format(config.maxWinAbs/denom) : null;
+      rulesMax.textContent = `Max Win: ${[x,abs].filter(Boolean).join(' or ')}`;
+    }
+
+    // если бек вернёт незакрытый раунд — дорисуем
+    if (data.round?.outcome){
+      await wheel.spinTo(data.round.outcome.index, { duration: 300 });
+      lblLastWin.textContent = fmtMoneyInt(data.round.outcome.win||0);
+    }
+
+    // device-хук (если захочешь особый UI на мобиле)
+    if (device === 'mobile') document.body.classList.add('is-mobile');
+
     updateBetLabel();
-    lblBalance.textContent = '$' + fmtMoney(data.balance.amount);
   } catch (e) {
-    console.error(e);
-    // Fallback UI
-    lblBalance.textContent = '$100.00';
+    showToast('Auth failed', 'error');
   }
 })();

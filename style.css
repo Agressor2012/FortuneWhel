@@ -1,38 +1,62 @@
-*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}#app{min-height:100%;display:flex;flex-direction:column;background:#0b0c10;color:#e3e6f0}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
+#app{min-height:100%;display:flex;flex-direction:column;background:#0b0c10;color:#e3e6f0}
+
+/* top/footer */
 .topbar,.controls{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,0.04);backdrop-filter:blur(6px)}
 .topbar .ghost{border:1px solid rgba(255,255,255,0.15);background:transparent;color:#e3e6f0;border-radius:10px;padding:6px 10px}
-.stage{position:relative;display:flex;align-items:center;justify-content:center;flex:1;overflow:hidden}
-.wheel-wrap{
-  position:relative;
-  width:min(92vw, 720px);      /* совпадает с шириной canvas */
-  aspect-ratio:1 / 1;          /* держим квадрат для позиционирования указателя */
-}
-#wheel{
-  width:100%;
-  height:auto;
-  display:block;
-  border-radius:50%;
-  box-shadow:0 0 0 8px rgba(255,255,255,0.05),0 20px 60px rgba(0,0,0,0.45);
-}
-.pointer{
-  position:absolute;
-  top:-12px;
-  left:50%;
-  transform:translateX(-50%);
-  z-index:2;
-  font-size:24px;
-  line-height:1;
-  color:#ff4d9d;
-  text-shadow:0 0 16px rgba(255,77,157,.8);
-  pointer-events:none;
-  transform: translateX(-50%) rotate(180deg); /* было: translateX(-50%) */
-  transform-origin: 50% 50%;
-}
+
 .controls{gap:12px;flex-wrap:wrap}
 .bet button,.spin,.mode,.ghost{border:none;padding:10px 14px;border-radius:12px;cursor:pointer}
 .bet button{background:#1a1e2b;color:#f3f5ff}
 .spin{flex:1;background:linear-gradient(90deg,#7f5af0,#ff4d9d);color:#fff;font-weight:700;letter-spacing:1px;box-shadow:0 8px 24px rgba(127,90,240,.35)}
 .mode{background:#151827;color:#cbd2ff}
 .mode.active{outline:2px solid #7f5af0;color:#fff}
-#wheel{max-width:min(92vw,720px);width:100%;height:auto;border-radius:50%;box-shadow:0 0 0 8px rgba(255,255,255,0.05),0 20px 60px rgba(0,0,0,0.45)}
+
+/* сцена + фон */
+.stage{
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+  flex:1; overflow:hidden;
+}
+.stage::before{
+  content:""; position:absolute; inset:0; z-index:0;
+  background-position:center; background-repeat:no-repeat;
+  background-size:contain; /* не обрезаем фон */
+  background-color:#0b0c10;
+  /* подставь свои ассеты при желании */
+  /* background-image: url("./assets/bg/bg-16x9.webp"); */
+}
+
+/* колесо + маркер */
+.wheel-wrap{ position:relative; z-index:1; width:min(92vw, 720px); aspect-ratio:1/1 }
+#wheel{
+  width:100%; height:auto; display:block; border-radius:50%;
+  box-shadow:0 0 0 8px rgba(255,255,255,0.05),0 20px 60px rgba(0,0,0,0.45)
+}
+.pointer{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  z-index:2; font-size:24px; line-height:1; pointer-events:none;
+  color:#ff4d9d; text-shadow:0 0 16px rgba(255,77,157,.8)
+}
+/* если нужен разворот на 180°: */
+/* .pointer{ transform:translateX(-50%) rotate(180deg); } */
+
+.limits{padding:8px 16px; opacity:.8; font-size:12px}
+
+/* dialog */
 dialog{border:none;border-radius:12px;padding:16px 18px;max-width:560px}
+dialog::backdrop{background:rgba(0,0,0,.3)}
+
+/* toast */
+#toast{
+  position:fixed; left:50%; bottom:20px; transform:translateX(-50%);
+  background:rgba(20,20,24,0.96); color:#fff; padding:10px 14px;
+  border-radius:10px; min-width:200px; text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+  opacity:0; pointer-events:none; transition:opacity .2s
+}
+#toast.show{opacity:1}
+#toast.error{background:#2a0e12}
+#toast.warn{background:#2a1f0e}
+#toast.ok{background:#0e2a17}

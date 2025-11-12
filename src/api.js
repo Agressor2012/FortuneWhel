@@ -1,48 +1,53 @@
-// Very small RGS adapter. If rgs_url and sessionID come from URL, we use them.
-// Otherwise, we fall back to a local mock (mock/mock-rgs.js).
+// Tiny RGS adapter + URL params
 function params() {
   const p = new URLSearchParams(location.search);
   return {
     sessionID: p.get('sessionID') || 'dev-session',
-    rgs: p.get('rgs_url') || '', // if empty, use mock
+    rgs: p.get('rgs_url') || '',
+    lang: (p.get('lang') || navigator.language || 'en').toLowerCase(),
+    device: (p.get('device') || (/Mobi/i.test(navigator.userAgent) ? 'mobile' : 'desktop')).toLowerCase(),
   };
 }
+const state = { sessionID: null, rgs: null, lang: 'en', device: 'desktop' };
 
-const state = { sessionID: null, rgs: null };
+export function getEnv(){ return { lang: state.lang, device: state.device }; }
 
 export async function rgsInit() {
-  const { sessionID, rgs } = params();
+  const { sessionID, rgs, lang, device } = params();
   state.sessionID = sessionID;
   state.rgs = rgs;
+  state.lang = lang;
+  state.device = device;
   return authenticate();
 }
 
 async function post(path, body) {
   const url = state.rgs ? `${state.rgs}${path}` : `${path}`;
   const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    let payload = null;
+    try { payload = await res.json(); } catch {}
+    const err = new Error(`HTTP ${res.status}`);
+    err.code = payload?.error || null;
+    throw err;
+  }
   return res.json();
 }
 
 export async function authenticate() {
-  const data = await post('/wallet/authenticate', { sessionID: state.sessionID });
-  return data;
+  // ожидаем { balance: {amount,currency}, config: {...}, round? }
+  return post('/wallet/authenticate', { sessionID: state.sessionID });
 }
-
 export async function balance() {
   const data = await post('/wallet/balance', { sessionID: state.sessionID });
-  return data.balance.amount;
+  return data.balance;
 }
-
 export async function play(amount, mode) {
-  const data = await post('/wallet/play', { sessionID: state.sessionID, amount, mode });
-  return data; // should include { balance, round: { outcome: { win, index, mult } } }
+  return post('/wallet/play', { sessionID: state.sessionID, amount, mode });
 }
-
 export async function endRound() {
-  await post('/wallet/end-round', { sessionID: state.sessionID });
+  return post('/wallet/end-round', { sessionID: state.sessionID });
 }

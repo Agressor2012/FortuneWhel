@@ -11,36 +11,49 @@
       <header class="topbar">
         <div class="balance">Balance: <span id="balance">—</span></div>
         <div class="lastwin">Win: <span id="lastwin">—</span></div>
-        <button id="btn-rules" class="ghost">?</button>
+        <button id="btn-rules" class="ghost" aria-haspopup="dialog" aria-controls="rules">?</button>
       </header>
 
       <main class="stage">
-  <div class="wheel-wrap">
-    <canvas id="wheel" width="720" height="720" aria-label="wheel"></canvas>
-    <div class="pointer">▲</div>
-  </div>
-</main>
+        <div class="wheel-wrap">
+          <canvas id="wheel" width="720" height="720" aria-label="wheel"></canvas>
+          <div class="pointer" aria-hidden="true">▲</div>
+        </div>
+      </main>
 
       <footer class="controls">
         <div class="bet">
-          <button id="bet-dec">-</button>
+          <button id="bet-dec" aria-label="Decrease bet">-</button>
           <span id="bet-label">$1.00</span>
-          <button id="bet-inc">+</button>
+          <button id="bet-inc" aria-label="Increase bet">+</button>
         </div>
-        <div class="modes">
+
+        <div class="modes" role="group" aria-label="Risk modes">
           <button data-mode="SAFE" class="mode active">Safe</button>
           <button data-mode="STANDARD" class="mode">Standard</button>
           <button data-mode="HIGH" class="mode">High</button>
         </div>
+
         <button id="btn-spin" class="spin">SPIN</button>
-        <button id="btn-autoplay" class="ghost">AUTO</button>
+        <button id="btn-autoplay" class="ghost" aria-pressed="false">AUTO</button>
       </footer>
+
+      <!-- лимиты из RGS -->
+      <div class="limits" id="limits">Limits: —</div>
     </div>
 
-    <dialog id="rules">
+    <!-- тосты ошибок -->
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="rules" aria-label="Game rules">
       <h3>Rules</h3>
-      <p>Instant game: 1 click = 1 spin. Win = bet × sector multiplier. Spins are independent. Max win depends on configured math.</p>
-      <p>A malfunction voids all pays and plays.</p>
+      <ul id="rules-list">
+        <li>Instant game: 1 click = 1 spin. Win = bet × multiplier.</li>
+        <li>Spins are independent. No levels/progression.</li>
+        <li id="rules-rtp">RTP: —</li>
+        <li id="rules-maxwin">Max Win: —</li>
+        <li>A malfunction voids all pays and plays.</li>
+      </ul>
       <button id="close-rules">Close</button>
     </dialog>
 

@@ -112,8 +112,16 @@ app.post('/wallet/play', (req, res) => {
 });
 
 app.post('/wallet/end-round', (req, res) => {
-  res.json({ ok: true });
+  const { sessionID } = req.body || {};
+  const bal = ensureBalance(sessionID);
+  // (в реальном RGS здесь закрывается активный раунд; у нас просто отдаем баланс)
+  res.json({ balance: { amount: bal, currency: 'USD' } });
 });
-
+app.post('/bet/event', (req, res) => {
+  const { sessionID, event } = req.body || {};
+  // в реальном RGS тут логирование шага раунда;
+  // у нас просто эхо-ответ для совместимости
+  res.json({ event });
+});
 const port = process.env.PORT || 8787;
 app.listen(port, () => console.log('Mock RGS listening on http://localhost:'+port));
