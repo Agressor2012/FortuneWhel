@@ -1,0 +1,17 @@
+{
+  "name": "fortuneofvegas",
+  "version": "1.0.0",
+  "description": "A tiny HTML/JS starter for an instant *wheel* game with a clean neon look, 1–1.5s spin, three risk modes, and a minimal RGS adapter.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {}
+}

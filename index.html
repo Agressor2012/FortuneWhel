@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+    <title>Neon Cash Wheel — Starter</title>
+    <link rel="stylesheet" href="./style.css"/>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="balance">Balance: <span id="balance">—</span></div>
+        <div class="lastwin">Win: <span id="lastwin">—</span></div>
+        <button id="btn-rules" class="ghost">?</button>
+      </header>
+
+      <main class="stage">
+  <div class="wheel-wrap">
+    <canvas id="wheel" width="720" height="720" aria-label="wheel"></canvas>
+    <div class="pointer">▲</div>
+  </div>
+</main>
+
+      <footer class="controls">
+        <div class="bet">
+          <button id="bet-dec">-</button>
+          <span id="bet-label">$1.00</span>
+          <button id="bet-inc">+</button>
+        </div>
+        <div class="modes">
+          <button data-mode="SAFE" class="mode active">Safe</button>
+          <button data-mode="STANDARD" class="mode">Standard</button>
+          <button data-mode="HIGH" class="mode">High</button>
+        </div>
+        <button id="btn-spin" class="spin">SPIN</button>
+        <button id="btn-autoplay" class="ghost">AUTO</button>
+      </footer>
+    </div>
+
+    <dialog id="rules">
+      <h3>Rules</h3>
+      <p>Instant game: 1 click = 1 spin. Win = bet × sector multiplier. Spins are independent. Max win depends on configured math.</p>
+      <p>A malfunction voids all pays and plays.</p>
+      <button id="close-rules">Close</button>
+    </dialog>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
