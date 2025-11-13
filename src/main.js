@@ -1,6 +1,7 @@
 import { MODES, expandSlots } from './config.js';
 import { Wheel } from './wheel.js';
-import { rgsInit, play, endRound, balance as apiBalance, getEnv } from './api.js';
+import { rgsInit, play, endRound, betEvent, balance as apiBalance, getEnv } from './api.js';
+
 
 const canvas = document.getElementById('wheel');
 const wheel = new Wheel(canvas);
@@ -223,8 +224,22 @@ async function spin(){
   spinning = true; btnSpin.disabled = true; betDec.disabled = betInc.disabled = true;
   try {
     const amount = betLevels[betIndex];
+      betEvent({
+      type: 'SPIN_CLICK',
+      amount,
+      mode: modeKey,
+    }).catch(() => {});
     const res = await play(amount, modeKey);
 const outcome = res.round?.outcome || { index: 0, win: 0, mult: 0 };
+ // логируем результат раунда
+    betEvent({
+      type: 'SPIN_RESULT',
+      index: outcome.index,
+      mult: outcome.mult,
+      win: outcome.win,
+      amount,
+      mode: modeKey,
+    }).catch(() => {});
 await wheel.spinTo(outcome.index, { duration: 1300 });
 
 lblLastWin.textContent = fmtMoneyInt(outcome.win);

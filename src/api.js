@@ -81,3 +81,6 @@ export async function play(amount, mode) {
 export async function endRound() {
   return post('/wallet/end-round', { sessionID: state.sessionID });
 }
+export async function betEvent(event) {
+  return post('/bet/event', { sessionID: state.sessionID, event });
+}
