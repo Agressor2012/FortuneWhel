@@ -30,8 +30,34 @@ const { lang, device } = getEnv();
 // money helpers
 let currency = 'USD';
 const denom = 1_000_000; // 1e-6 units
-let nf = new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function fmtMoneyInt(xInt) { return nf.format(xInt/denom); }
+let nf;
+
+function rebuildNumberFormat() {
+  try {
+    nf = new Intl.NumberFormat(lang, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  } catch (e) {
+    // fallback для неизвестных валют (XGC, XSC и т.п.)
+    nf = new Intl.NumberFormat(lang, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+}
+
+// первичная инициализация
+rebuildNumberFormat();
+
+function fmtMoneyInt(xInt) {
+  const base = nf.format(xInt / denom);
+  if (currency === 'XGC') return `${base} GC`; // Gold
+  if (currency === 'XSC') return `${base} SC`; // Stake Cash
+  return base;
+}
 
 // toasts
 function showToast(msg, kind='error', ms=1600){
@@ -115,24 +141,24 @@ function enforceBetWithinLimits(){
     return levels;
   };
 
-  if (hasRange) {
-    // Предпочитаем min/max/step ИГНОРИРУЯ узкий betLevels
+ if (Array.isArray(config.betLevels) && config.betLevels.length) {
+    betLevels = config.betLevels.slice().sort((a, b) => a - b);
+  }
+  // 2) Иначе, если есть min/max/step – строим «умную» лестницу
+  else if (hasRange) {
     const minI  = config.minBet;
     const maxI  = config.maxBet;
     const stepI = config.stepBet;
-
     betLevels = buildSmartLevels(minI, maxI, stepI);
-
-  } else if (Array.isArray(config.betLevels) && config.betLevels.length) {
-    // fallback: используем присланные уровни
-    betLevels = config.betLevels.slice().sort((a,b)=>a-b);
-  } else {
-    // последний fallback — хотя бы min
+  }
+  // 3) Fallback – хотя бы minBet
+  else {
     betLevels = [config.minBet || 100000];
   }
 
   betIndex = clampBetIndex(betIndex);
-  updateBetLabel(); updateLimitsLabel();
+  updateBetLabel();
+  updateLimitsLabel();
 }
 
 
@@ -176,7 +202,7 @@ async function spin(){
     await wheel.spinTo(outcome.index, { duration: 1300 });
   
     lblLastWin.textContent = fmtMoneyInt(outcome.win);
-    lblBalance.textContent = nf.format(res.balance.amount/denom);
+    lblBalance.textContent = fmtMoneyInt(res.balance.amount);
   } catch (e) {
     // мэппинг кодов ошибок из RGS
     const code = e.code || '';
@@ -198,10 +224,9 @@ async function spin(){
   try {
     const data = await rgsInit();
     currency = data.balance?.currency || 'USD';
-    nf = new Intl.NumberFormat(lang, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    rebuildNumberFormat();
 
-    lblBalance.textContent = nf.format((data.balance?.amount||0)/denom);
-
+lblBalance.textContent = fmtMoneyInt(data.balance?.amount || 0);
     // применяем конфиг
     if (data.config){
       config = { ...config, ...data.config };
@@ -216,7 +241,7 @@ async function spin(){
     }
     if (typeof config.maxWinX === 'number' || typeof config.maxWinAbs === 'number'){
       const x = (config.maxWinX!=null) ? `${config.maxWinX}× total bet` : null;
-      const abs = (config.maxWinAbs!=null) ? nf.format(config.maxWinAbs/denom) : null;
+      const abs = (config.maxWinAbs!=null) ? fmtMoneyInt(config.maxWinAbs) : null;
       rulesMax.textContent = `Max Win: ${[x,abs].filter(Boolean).join(' or ')}`;
     }
 
