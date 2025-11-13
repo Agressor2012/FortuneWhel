@@ -1,6 +1,14 @@
 const DEV_ENV =
   location.hostname === 'localhost' ||
   location.hostname === '127.0.0.1';
+  const DEBUG_RGS = DEV_ENV; // логируем только локально
+
+function logRgs(direction, path, payload) {
+  if (!DEBUG_RGS) return;
+  // direction: 'REQ' | 'RES' | 'ERR'
+  // мелкий, но читаемый лог
+  console.log(`[RGS ${direction}] ${path}`, payload);
+}
 // Tiny RGS adapter + URL params
 function params() {
   const p = new URLSearchParams(location.search);
@@ -53,20 +61,33 @@ export async function rgsInit() {
 
 async function post(path, body) {
   const url = state.rgs ? `${state.rgs}${path}` : `${path}`;
+
+  // логируем исходящий запрос
+  logRgs('REQ', path, body);
+
   const res = await fetch(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
- if (!res.ok) {
+
+  if (!res.ok) {
     let payload = null;
     try { payload = await res.json(); } catch {}
+    // логируем ошибочный ответ
+    logRgs('ERR', path, { status: res.status, payload });
+
     const err = new Error(payload?.error || `HTTP ${res.status}`);
     err.code = payload?.error || null;   // ERR_VAL, ERR_IPB, ERR_IS и т.д.
     err.httpStatus = res.status;         // 400, 500 и т.п.
     err.payload = payload;               // для дебага, если захочешь
     throw err;
   }
-  return res.json();
+
+  const data = await res.json();
+  // логируем успешный ответ
+  logRgs('RES', path, data);
+  return data;
 }
 
 export async function authenticate() {
