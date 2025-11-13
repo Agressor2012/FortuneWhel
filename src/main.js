@@ -212,9 +212,24 @@ async function finalizeRoundIfNeeded(outcome){
       lblBalance.textContent = fmtMoneyInt(res.balance.amount);
     }
     return res;
-  } catch (e) {
+   } catch (e) {
     console.error('end-round failed', e);
-    showToast('Payout finalization failed', 'error');
+    const code = e.code || '';
+
+    if (code === 'ERR_IS' || code === 'ERR_ATE') {
+      showToast('Session expired, please reload the game', 'error');
+      lockGameAfterSessionError();
+    } else if (code === 'ERR_MAINTENANCE') {
+      showToast('Maintenance', 'warn');
+      lockGameAfterSessionError();
+    } else if (code === 'ERR_GEN') {
+      showToast('Server error', 'error');
+    } else if (code) {
+      showToast(`Payout error: ${code}`, 'error');
+    } else {
+      showToast('Payout finalization failed', 'error');
+    }
+
     return null;
   }
 }
@@ -319,7 +334,26 @@ lblBalance.textContent = fmtMoneyInt(data.balance?.amount || 0);
     if (device === 'mobile') document.body.classList.add('is-mobile');
 
     updateBetLabel();
-  } catch (e) {
-    showToast('Auth failed', 'error');
+ } catch (e) {
+    const code = e.code || '';
+
+    if (code === 'ERR_LOC') {
+      showToast('Restricted location', 'error');
+      lockGameAfterSessionError();
+    } else if (code === 'ERR_MAINTENANCE') {
+      showToast('Maintenance', 'warn');
+      lockGameAfterSessionError();
+    } else if (code === 'ERR_IS' || code === 'ERR_ATE') {
+      showToast('Session expired, please reload the game', 'error');
+      lockGameAfterSessionError();
+    } else if (code === 'ERR_GEN') {
+      showToast('Server error', 'error');
+    } else if (code) {
+      // любой другой ERR_* из RGS
+      showToast(`Auth error: ${code}`, 'error');
+    } else {
+      // network / parse и т.д.
+      showToast('Auth failed', 'error');
+    }
   }
 })();

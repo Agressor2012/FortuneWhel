@@ -57,11 +57,13 @@ async function post(path, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) {
+ if (!res.ok) {
     let payload = null;
     try { payload = await res.json(); } catch {}
-    const err = new Error(`HTTP ${res.status}`);
-    err.code = payload?.error || null;
+    const err = new Error(payload?.error || `HTTP ${res.status}`);
+    err.code = payload?.error || null;   // ERR_VAL, ERR_IPB, ERR_IS и т.д.
+    err.httpStatus = res.status;         // 400, 500 и т.п.
+    err.payload = payload;               // для дебага, если захочешь
     throw err;
   }
   return res.json();
