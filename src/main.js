@@ -1,6 +1,6 @@
 import { MODES, expandSlots } from './config.js';
 import { Wheel } from './wheel.js';
-import { rgsInit, play, balance as apiBalance, getEnv } from './api.js';
+import { rgsInit, play, endRound, balance as apiBalance, getEnv } from './api.js';
 
 const canvas = document.getElementById('wheel');
 const wheel = new Wheel(canvas);
@@ -179,7 +179,16 @@ betInc.onclick = ()=>{ betIndex = clampBetIndex(betIndex+1); updateBetLabel(); }
 btnRules.onclick = ()=> dlgRules.showModal();
 btnCloseRules.onclick = ()=> dlgRules.close();
 
-let spinning = false, autoplay = false;
+let spinning = false, autoplay = false, sessionDead = false;
+function lockGameAfterSessionError() {
+  sessionDead = true;
+  btnSpin.disabled = true;
+  betDec.disabled = true;
+  betInc.disabled = true;
+  btnAuto.disabled = true;
+  btnAuto.classList.remove('active');
+  autoplay = false;
+}
 btnAuto.onclick = ()=>{
   autoplay = !autoplay;
   btnAuto.classList.toggle('active', autoplay);
@@ -192,31 +201,71 @@ btnSpin.addEventListener('click', (ev) => {
   ev.stopImmediatePropagation?.();
   spin();
 });
+// завершение раунда на RGS
+async function finalizeRoundIfNeeded(outcome){
+  // В простом случае дергаем end-round только при выигрыше
+  if (!outcome || !Number.isFinite(outcome.win) || outcome.win <= 0) return null;
+  try {
+    const res = await endRound(); // ожидаем { balance: {amount,currency} }
+    if (res && res.balance && typeof res.balance.amount === 'number') {
+      lblBalance.textContent = fmtMoneyInt(res.balance.amount);
+    }
+    return res;
+  } catch (e) {
+    console.error('end-round failed', e);
+    showToast('Payout finalization failed', 'error');
+    return null;
+  }
+}
+
 async function spin(){
   if (spinning) return;
   spinning = true; btnSpin.disabled = true; betDec.disabled = betInc.disabled = true;
   try {
     const amount = betLevels[betIndex];
     const res = await play(amount, modeKey);
-    const outcome = res.round?.outcome || { index: 0, win: 0, mult: 0 };
-    await wheel.spinTo(outcome.index, { duration: 1300 });
-  
-    lblLastWin.textContent = fmtMoneyInt(outcome.win);
-    lblBalance.textContent = fmtMoneyInt(res.balance.amount);
-  } catch (e) {
-    // мэппинг кодов ошибок из RGS
-    const code = e.code || '';
-    if (code === 'ERR_IPB') showToast('Insufficient balance', 'warn');
-    else if (code === 'ERR_VAL') showToast('Invalid bet/params', 'error');
-    else if (code === 'ERR_IS')  showToast('Session expired', 'error');
-    else if (code === 'ERR_GLE') showToast('Limit exceeded', 'warn');
-    else if (code === 'ERR_LOC') showToast('Restricted location', 'error');
-    else if (code === 'ERR_MAINTENANCE') showToast('Maintenance', 'warn');
-    else showToast('Error occurred', 'error');
-  } finally {
-    spinning = false; btnSpin.disabled = false; betDec.disabled = betInc.disabled = false;
-    if (autoplay) setTimeout(spin, 350);
+const outcome = res.round?.outcome || { index: 0, win: 0, mult: 0 };
+await wheel.spinTo(outcome.index, { duration: 1300 });
+
+lblLastWin.textContent = fmtMoneyInt(outcome.win);
+
+// сначала обновляем баланс по ответу /wallet/play
+lblBalance.textContent = fmtMoneyInt(res.balance.amount);
+
+// если есть выигрыш – добиваем раунд через /wallet/end-round
+await finalizeRoundIfNeeded(outcome);
+} catch (e) {
+  // мэппинг кодов ошибок из RGS
+  const code = e.code || '';
+
+  if (code === 'ERR_IPB') {
+    showToast('Insufficient balance', 'warn');
+  } else if (code === 'ERR_VAL') {
+    showToast('Invalid bet/params', 'error');
+  } else if (code === 'ERR_IS' || code === 'ERR_ATE') {
+    showToast('Session expired, please reload the game', 'error');
+    lockGameAfterSessionError();
+  } else if (code === 'ERR_GLE') {
+    showToast('Limit exceeded', 'warn');
+  } else if (code === 'ERR_LOC') {
+    showToast('Restricted location', 'error');
+    lockGameAfterSessionError();
+  } else if (code === 'ERR_MAINTENANCE') {
+    showToast('Maintenance', 'warn');
+    lockGameAfterSessionError();
+  } else if (code === 'ERR_GEN') {
+    showToast('Server error', 'error');
+  } else {
+    showToast('Error occurred', 'error');
   }
+} finally {
+  spinning = false;
+  // если сессию или игру залочили — не переактивируем кнопки и автоспин
+  if (sessionDead) return;
+  btnSpin.disabled = false;
+  betDec.disabled = betInc.disabled = false;
+  if (autoplay) setTimeout(spin, 350);
+}
 }
 
 // init
