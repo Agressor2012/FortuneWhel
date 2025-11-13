@@ -73,6 +73,11 @@ let config = {
   minBet: 100000, maxBet: 1000000000, stepBet: 10000,
   betLevels: [100000,200000,400000,600000,800000,1000000],
 };
+let jurisdiction = {
+  socialCasino: false,
+  disabledFullscreen: false,
+  disabledTurbo: false,
+};
 let betLevels = [...config.betLevels];
 let betIndex = Math.max(0, betLevels.indexOf(1_000_000));
 function clampBetIndex(i){ return Math.max(0, Math.min(betLevels.length-1, i)); }
@@ -161,7 +166,20 @@ function enforceBetWithinLimits(){
   updateBetLabel();
   updateLimitsLabel();
 }
+function applyJurisdictionFlags() {
+  const body = document.body;
+  if (!body || !jurisdiction) return;
 
+  if (jurisdiction.socialCasino) {
+    body.classList.add('is-social');
+  }
+  if (jurisdiction.disabledFullscreen) {
+    body.classList.add('no-fullscreen');
+  }
+  if (jurisdiction.disabledTurbo) {
+    body.classList.add('no-turbo');
+  }
+}
 
 // UI wiring
 document.querySelectorAll('.mode').forEach(btn => {
@@ -310,6 +328,17 @@ lblBalance.textContent = fmtMoneyInt(data.balance?.amount || 0);
     if (data.config){
       config = { ...config, ...data.config };
       enforceBetWithinLimits();
+
+      // подхватываем jurisdiction, если пришёл с RGS
+      if (data.config.jurisdiction) {
+        const j = data.config.jurisdiction;
+        jurisdiction = {
+          socialCasino: !!j.socialCasino,
+          disabledFullscreen: !!j.disabledFullscreen,
+          disabledTurbo: !!j.disabledTurbo,
+        };
+        applyJurisdictionFlags();
+      }
     } else {
       updateBetLabel(); updateLimitsLabel();
     }
