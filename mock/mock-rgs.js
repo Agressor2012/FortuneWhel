@@ -39,9 +39,47 @@ const BASE_CONFIG = {
 };
 
 const MODES = {
-  SAFE: { totalSlots: 8, slots: [{mult:0, count:1},{mult:0.5, count:2},{mult:1, count:4},{mult:5, count:1}] },
-  STANDARD: { totalSlots: 16, slots: [{mult:0, count:7},{mult:0.5, count:3},{mult:1, count:3},{mult:2, count:2},{mult:7, count:1}] },
-  HIGH: { totalSlots: 24, slots: [{mult:0, count:13},{mult:0.2, count:1},{mult:0.5, count:2},{mult:1, count:3},{mult:2, count:2},{mult:10, count:2}] },
+  SAFE: {
+    totalSlots: 8,
+    slots: [
+      { mult: 0,   count: 1 },
+      { mult: 0.5, count: 2 },
+      { mult: 1,   count: 4 },
+      { mult: 5,   count: 1 },
+    ],
+  },
+  STANDARD: {
+    totalSlots: 16,
+    slots: [
+      { mult: 0,   count: 7 },
+      { mult: 0.5, count: 3 },
+      { mult: 1,   count: 3 },
+      { mult: 2,   count: 2 },
+      { mult: 7,   count: 1 },
+    ],
+  },
+  HIGH: {
+    totalSlots: 24,
+    slots: [
+      { mult: 0,   count: 13 },
+      { mult: 0.2, count: 1 },
+      { mult: 0.5, count: 2 },
+      { mult: 1,   count: 3 },
+      { mult: 2,   count: 2 },
+      { mult: 10,  count: 2 },
+    ],
+  },
+
+  // 🔹 Новый режим Luck: 0-100-0-100
+  LUCK: {
+    totalSlots: 4,
+    slots: [
+      { mult: 0,   count: 1 },
+      { mult: 100, count: 1 },
+      { mult: 0,   count: 1 },
+      { mult: 100, count: 1 },
+    ],
+  },
 };
 
 function expandSlots(mode) {

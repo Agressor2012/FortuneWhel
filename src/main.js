@@ -21,7 +21,7 @@ const toastEl = document.getElementById('toast');
 const rulesRtp = document.getElementById('rules-rtp');
 const rulesMax = document.getElementById('rules-maxwin');
 
-let modeKey = 'STANDARD';
+let modeKey = 'SAFE';
 let slots = expandSlots(MODES[modeKey]);
 wheel.setSlots(slots);
 
@@ -186,7 +186,12 @@ document.querySelectorAll('.mode').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.mode').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    modeKey = ['SAFE','STANDARD','HIGH'].includes(btn.dataset.mode) ? btn.dataset.mode : 'STANDARD';
+
+    const nextMode = btn.dataset.mode || 'STANDARD';
+    // Если такого режима нет в MODES — фоллбек на STANDARD,
+    // чтобы не ловить ошибок на фронте
+    modeKey = MODES[nextMode] ? nextMode : 'STANDARD';
+
     slots = expandSlots(MODES[modeKey]);
     wheel.setSlots(slots);
   });

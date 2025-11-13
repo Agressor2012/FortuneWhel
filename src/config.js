@@ -36,6 +36,18 @@ export const MODES = {
     ],
     totalSlots: 24,
   },
+   LUCK: {
+    name: "Luck",
+    // 0, 100, 0, 100 → средний мульт 50x (5000% RTP, чисто для фана/дев)
+    rtpApprox: 50,
+    segments: [
+      { label: "0x",   mult: 0,   weight: 1 },
+      { label: "100x", mult: 100, weight: 1 },
+      { label: "0x",   mult: 0,   weight: 1 },
+      { label: "100x", mult: 100, weight: 1 },
+    ],
+    totalSlots: 4,
+  },
 };
 
 export function expandSlots(mode) {
