@@ -25,7 +25,7 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
   background-size:contain; /* не обрезаем фон */
   background-color:#0b0c10;
   /* подставь свои ассеты при желании */
-  /*background-image:url("./assets/bg/bg_а.webp");*/ 
+  background-image:url("./assets/bg/bg_f.webp");
 }
 
 /* колесо + маркер */
