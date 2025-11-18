@@ -1,4 +1,4 @@
-import { expandSlots } from './config.js';
+
 
 export class Wheel {
   constructor(canvas, ui) {

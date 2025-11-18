@@ -21,10 +21,33 @@ const toastEl = document.getElementById('toast');
 const rulesRtp = document.getElementById('rules-rtp');
 const rulesMax = document.getElementById('rules-maxwin');
 
+// станет:
 let modeKey = 'SAFE';
-let slots = expandSlots(MODES[modeKey]);
-wheel.setSlots(slots);
+let modesConfigFromRgs = {};
+rebuildWheelSlots(); // на старте будет fallback (до auth), это ок
 
+function rebuildWheelSlots() {
+  // 1) сначала пробуем использовать layout с бэка
+  const modeCfg = modesConfigFromRgs[modeKey];
+  if (modeCfg && Array.isArray(modeCfg.wheel) && modeCfg.wheel.length) {
+    const slots = modeCfg.wheel.map(mult => ({
+      mult,
+      label: `${mult}x`,
+    }));
+    wheel.setSlots(slots);
+    return;
+  }
+
+  // 2) fallback — старый локальный config.js, если вдруг бэк ничего не прислал
+  if (MODES[modeKey] && typeof expandSlots === 'function') {
+    const slots = expandSlots(MODES[modeKey]);
+    wheel.setSlots(slots);
+    return;
+  }
+
+  // 3) совсем аварийный fallback
+  wheel.setSlots([{ mult: 0, label: '0x' }]);
+}
 // env
 const { lang, device } = getEnv();
 
@@ -188,14 +211,13 @@ document.querySelectorAll('.mode').forEach(btn => {
     btn.classList.add('active');
 
     const nextMode = btn.dataset.mode || 'STANDARD';
-    // Если такого режима нет в MODES — фоллбек на STANDARD,
-    // чтобы не ловить ошибок на фронте
+    // проверяем хотя бы по имени, чтобы не уйти в неизвестный режим
     modeKey = MODES[nextMode] ? nextMode : 'STANDARD';
 
-    slots = expandSlots(MODES[modeKey]);
-    wheel.setSlots(slots);
+    rebuildWheelSlots();
   });
 });
+
 
 betDec.onclick = ()=>{ betIndex = clampBetIndex(betIndex-1); updateBetLabel(); };
 betInc.onclick = ()=>{ betIndex = clampBetIndex(betIndex+1); updateBetLabel(); };
@@ -334,6 +356,11 @@ lblBalance.textContent = fmtMoneyInt(data.balance?.amount || 0);
       config = { ...config, ...data.config };
       enforceBetWithinLimits();
 
+  // 👇 вот это ДЛЯ КОЛЕСА
+  if (data.config.modes) {
+    modesConfigFromRgs = data.config.modes;
+    rebuildWheelSlots(); // перерисуем колесо по реальному layout
+  }
       // подхватываем jurisdiction, если пришёл с RGS
       if (data.config.jurisdiction) {
         const j = data.config.jurisdiction;

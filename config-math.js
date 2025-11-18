@@ -8,6 +8,8 @@ const MODES = {
       { label: "2x", mult: 2,   probability: 0.148 },  // 14.8%
       { label: "5x", mult: 5,   probability: 0.074 },  // 7.4%
     ],
+      // ✅ порядок секторов на колесе
+    wheelLayout: [0, 1, 2, 5, 0, 1, 2, 5],
   },
 
   STANDARD: {
@@ -20,6 +22,12 @@ const MODES = {
       { label: "2x",   mult: 2,   probability: 0.032 },  // 3.2%
       { label: "5x",   mult: 5,   probability: 0.064 },  // 6.4%
       { label: "10x",  mult: 10,  probability: 0.032 },  // 3.2%
+    ],
+     wheelLayout: [
+      0, 1, 0, 1.5,
+      0, 2, 0, 5,
+      0, 1, 0, 1.5,
+      0, 2, 0, 10,
     ],
   },
 
@@ -36,6 +44,14 @@ HIGH: {
       { label: "25x",   mult: 25,   probability: 0.00698976 }, // ~0.70%
       { label: "100x",  mult: 100,  probability: 0.00436860 }, // ~0.44%
     ],
+      wheelLayout: [
+      0.25, 0,   3,   0,
+      0.5,  0,   3,   0,
+      5,    0,   0.5, 0,
+      3,    0,   5,   0,
+      20,   0,   25,  0,
+      20,   0,   25,  100,
+    ],
   },
 
   LUCK: {
@@ -46,6 +62,7 @@ HIGH: {
       { label: "0x",    mult: 0,    probability: 0.99904 }, // 99.904%
       { label: "1000x", mult: 1000, probability: 0.00096 }, // 0.096%
     ],
+       wheelLayout: [0, 1000, 0, 1000],
   },
 };
 

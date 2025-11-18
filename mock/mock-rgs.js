@@ -48,6 +48,16 @@ if (MATH_MODES.LUCK && Array.isArray(MATH_MODES.LUCK.outcomes)) {
 if (!Number.isFinite(MAX_WIN_X) || MAX_WIN_X <= 0) {
   MAX_WIN_X = 1000; // fallback
 }
+function buildModesVisualConfig() {
+  const modesConfig = {};
+  for (const [key, mathMode] of Object.entries(MATH_MODES)) {
+    modesConfig[key] = {
+      name: mathMode.name || key,
+      wheel: getWheelSlotsForMode(key), // массив multipliers по кругу
+    };
+  }
+  return modesConfig;
+}
 const BASE_CONFIG = {
   minBet: 100000,
   maxBet: 1000000000,
@@ -57,56 +67,12 @@ const BASE_CONFIG = {
   jurisdiction: { socialCasino: false, disabledFullscreen: false, disabledTurbo: false },
 
   // --- math summary ---
+  modes: buildModesVisualConfig(),
   rtp: DEFAULT_RTP,   // число вида 0.96
 maxWinX: MAX_WIN_X // берём из режима LUCK (у тебя сейчас 1000)
 };
 
-const MODES = {
-  SAFE: {
-    totalSlots: 8,
-    slots: [
-      { mult: 0,   count: 1 },
-      { mult: 1, count: 2 },
-      { mult: 2,   count: 4 },
-      { mult: 5,   count: 1 },
-    ],
-  },
-  STANDARD: {
-    totalSlots: 16,
-    slots: [
-      { mult: 0,   count: 6},
-      { mult: 1, count: 3 },
-      { mult: 1.5,   count: 3 },
-      { mult: 2,   count: 2 },
-      { mult: 5,   count: 1 },
-      { mult: 10,   count: 1 },
-    ],
-  },
-  HIGH: {
-    totalSlots: 24,
-    slots: [
-      { mult: 0,   count: 11 },
-      { mult: 0.25, count: 1 },
-      { mult: 0.5, count: 2 },
-      { mult: 3,   count: 3 },
-      { mult: 5,   count: 2 },
-      { mult: 20,  count: 2 },
-      { mult: 25,  count: 2 },
-      { mult: 100,  count: 1 },
-    ],
-  },
 
-  // 🔹 Новый режим Luck: 0-1000-0-1000
-  LUCK: {
-    totalSlots: 4,
-    slots: [
-      { mult: 0,   count: 1 },
-      { mult: 1000, count: 1 },
-      { mult: 0,   count: 1 },
-      { mult: 1000, count: 1 },
-    ],
-  },
-};
 
 function expandSlots(mode) {
   const arr = [];
@@ -122,7 +88,8 @@ function ensureBalance(sessionID) {
 app.post('/wallet/authenticate', (req, res) => {
   const { sessionID } = req.body || {};
   const bal = ensureBalance(sessionID);
-  res.json({ balance: { amount: bal, currency: 'USD' }, config: BASE_CONFIG, provablyFair: { serverSeedHash: store.serverSeedHash } });
+  res.json({ balance: { amount: bal, currency: 'USD' }, config: BASE_CONFIG, provablyFair:
+     { serverSeedHash: store.serverSeedHash } });
 });
 
 app.post('/wallet/balance', (req, res) => {
@@ -155,6 +122,19 @@ function drawTwoUniforms(serverSeed, clientSeed, nonce) {
 
   return { u1, u2 };
 }
+function getWheelSlotsForMode(modeKey) {
+  const mathMode = MATH_MODES[modeKey];
+  if (!mathMode) return [];
+
+  // 1) Если прописан явно wheelLayout — берём его
+  if (Array.isArray(mathMode.wheelLayout) && mathMode.wheelLayout.length > 0) {
+    return mathMode.wheelLayout.slice(); // копия
+  }
+
+  // 2) Fallback: один слот на каждый outcome в порядке описания
+  return mathMode.outcomes.map(o => o.mult);
+}
+
 app.post('/wallet/play', (req, res) => {
   const { sessionID, amount, mode } = req.body || {};
   const bal = ensureBalance(sessionID);
@@ -176,12 +156,16 @@ app.post('/wallet/play', (req, res) => {
   // нормализуем ключ режима
   const modeKey = (mode || 'STANDARD').toUpperCase();
 
-  // 1) Берём математический режим из config-math.js
-  const mathMode = MATH_MODES[modeKey] || MATH_MODES.STANDARD;
+  // 1) математика
+const mathMode = MATH_MODES[modeKey] || MATH_MODES.STANDARD;
 
-  // 2) Берём визуальный режим из локального MODES (карта слотов колеса)
-  const visualMode = MODES[modeKey] || MODES.STANDARD;
-  const slots = expandSlots(visualMode); // массив мультипликаторов по слотам
+// 2) визуальные слоты — напрямую из config-math
+const slots = getWheelSlotsForMode(modeKey);
+if (!slots.length) {
+  // на всякий случай, чтобы не упасть
+  console.warn(`[RGS] No wheel slots for mode ${modeKey}, fallback to single-slot`);
+  slots.push(mathMode.outcomes[0]?.mult ?? 0);
+}
 
   // 3) Получаем два U[0,1) из PF
   const nonce = store.nonce++;
