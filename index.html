@@ -45,25 +45,69 @@
 
     <!-- тосты ошибок -->
     <div id="toast" role="status" aria-live="polite"></div>
+ <!-- AUTOPLAY -->
+    <dialog id="autoplay-dialog" aria-label="Autoplay settings">
+      <div class="autoplay-modal">
+        <div class="autoplay-header">
+          <h3>AUTOPLAY</h3>
+          <button
+            type="button"
+            id="autoplay-close"
+            class="autoplay-close"
+            aria-label="Close autoplay"
+          >✕</button>
+        </div>
 
-    <dialog id="rules" aria-label="Game rules">
-      <h3>Rules</h3>
-      <ul id="rules-list">
-  <li>Instant game: 1 click = 1 spin. Win = bet × multiplier.</li>
-  <li>Spins are independent. No levels/progression.</li>
-  <li id="rules-rtp">RTP: —</li>
-  <li id="rules-maxwin">Max Win: —</li>
-  <li>
-    A malfunction voids all pays and plays.
-    In case of software or hardware malfunction, all affected bets will be refunded.
-  </li>
-  <li>
-    Autoplay automatically plays the game for consecutive rounds
-    until stopped by the player or the balance is insufficient.
-  </li>
-</ul>
-      <button id="close-rules">Close</button>
+        <div class="autoplay-grid">
+          <button type="button" class="autoplay-option" data-autospins="10">10</button>
+          <button type="button" class="autoplay-option" data-autospins="25">25</button>
+          <button type="button" class="autoplay-option" data-autospins="50">50</button>
+          <button type="button" class="autoplay-option" data-autospins="75">75</button>
+          <button type="button" class="autoplay-option" data-autospins="100">100</button>
+          <button type="button" class="autoplay-option" data-autospins="250">250</button>
+          <button type="button" class="autoplay-option" data-autospins="500">500</button>
+          <button type="button" class="autoplay-option" data-autospins="1000">1000</button>
+          <button type="button" class="autoplay-option" data-autospins="infinite">∞</button>
+        </div>
+
+        <button type="button" id="autoplay-start" class="autoplay-start">
+          START AUTOPLAY
+        </button>
+      </div>
     </dialog>
+        <dialog id="rules" aria-label="Game rules">
+      <div class="rules-modal">
+        <div class="rules-header">
+          <h3>RULES</h3>
+          <button
+            type="button"
+            id="close-rules"
+            class="rules-close"
+            aria-label="Close rules"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="rules-body">
+          <ul id="rules-list">
+            <li>Instant game: 1 click = 1 spin. Win = bet × multiplier.</li>
+            <li>Spins are independent. No levels/progression.</li>
+            <li id="rules-rtp">RTP: —</li>
+            <li id="rules-maxwin">Max Win: —</li>
+            <li>
+              A malfunction voids all pays and plays.
+              In case of software or hardware malfunction, all affected bets will be refunded.
+            </li>
+            <li>
+              Autoplay automatically plays the game for consecutive rounds
+              until stopped by the player or the balance is insufficient.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </dialog>
+
 
     <script type="module" src="./src/main.js"></script>
   </body>

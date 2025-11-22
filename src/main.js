@@ -32,6 +32,7 @@ const TEXT_STYLES = {
 
 const lblBalance = document.getElementById('balance');
 const lblLastWin = document.getElementById('lastwin');
+let balanceAmount = 0; // последняя известная цифра баланса в «копейках»
 const btnSpin = document.getElementById('btn-spin');
 const btnAuto = document.getElementById('btn-autoplay');
 const btnRules = document.getElementById('btn-rules');
@@ -44,6 +45,56 @@ const limitsEl = document.getElementById('limits');
 const toastEl = document.getElementById('toast');
 const rulesRtp = document.getElementById('rules-rtp');
 const rulesMax = document.getElementById('rules-maxwin');
+// AUTOPLAY dialog
+const dlgAutoplay      = document.getElementById('autoplay-dialog');
+const btnAutoplayClose = document.getElementById('autoplay-close');
+const btnAutoplayStart = document.getElementById('autoplay-start');
+const autoplayOptionButtons = dlgAutoplay
+  ? Array.from(dlgAutoplay.querySelectorAll('.autoplay-option'))
+  : [];
+
+let selectedAutoplaySpins = null;
+
+// если диалог есть в разметке – навешиваем обработчики
+if (dlgAutoplay) {
+  const selectAutoplayOption = (btn) => {
+    autoplayOptionButtons.forEach(b =>
+      b.classList.toggle('selected', b === btn)
+    );
+    const v = btn.dataset.autospins;
+    // null → бесконечный автоспин
+    selectedAutoplaySpins = (v === 'infinite') ? null : Number(v) || null;
+  };
+
+  // дефолт — 100 спинов, если есть такая кнопка, иначе первая
+  const defaultBtn =
+    autoplayOptionButtons.find(b => b.dataset.autospins === '100') ||
+    autoplayOptionButtons[0];
+
+  if (defaultBtn) selectAutoplayOption(defaultBtn);
+
+  autoplayOptionButtons.forEach(btn => {
+    btn.addEventListener('click', () => selectAutoplayOption(btn));
+  });
+
+  if (btnAutoplayStart) {
+    btnAutoplayStart.addEventListener('click', () => {
+      // selectedAutoplaySpins === null → бесконечный режим
+      startAutoplay(selectedAutoplaySpins);
+      dlgAutoplay.close();
+    });
+  }
+
+  if (btnAutoplayClose) {
+    btnAutoplayClose.addEventListener('click', () => dlgAutoplay.close());
+  }
+
+  // ESC / клик вне модалки
+  dlgAutoplay.addEventListener('cancel', (ev) => {
+    ev.preventDefault();
+    dlgAutoplay.close();
+  });
+}
 
 // станет:
 let modeKey = 'SAFE';
@@ -259,23 +310,74 @@ betInc.onclick = ()=>{ betIndex = clampBetIndex(betIndex+1); updateBetLabel(); }
 
 btnRules.onclick = ()=> dlgRules.showModal();
 btnCloseRules.onclick = ()=> dlgRules.close();
+dlgRules.addEventListener('cancel', (ev) => {
+  ev.preventDefault();
+  dlgRules.close();
+});
 
-let spinning = false, autoplay = false, sessionDead = false;
+let spinning = false,
+    autoplay = false,
+    autoplayRemaining = 0,
+    sessionDead = false;
+function updateAutoplayButtonLabel() {
+  if (!btnAuto) return;
+  if (!autoplay) {
+    btnAuto.textContent = 'AUTO';
+    btnAuto.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  // autoplay включён
+  if (autoplayRemaining === null) {
+    // бесконечный автоспин
+    btnAuto.textContent = '∞';
+  } else {
+    const v = Math.max(0, autoplayRemaining);
+    btnAuto.textContent = String(v); // показываем оставшиеся спины
+  }
+  btnAuto.setAttribute('aria-pressed', 'true');
+}
+
 function lockGameAfterSessionError() {
   sessionDead = true;
   btnSpin.disabled = true;
   betDec.disabled = true;
   betInc.disabled = true;
   btnAuto.disabled = true;
-  btnAuto.classList.remove('active');
-  autoplay = false;
+  stopAutoplay(); // на всякий случай сбросим состояние
 }
-btnAuto.onclick = ()=>{
-  autoplay = !autoplay;
-  btnAuto.classList.toggle('active', autoplay);
-  btnAuto.setAttribute('aria-pressed', String(autoplay));
-  if (autoplay && !spinning) spin();
+
+function startAutoplay(spinsCount) {
+  if (sessionDead) return;
+  autoplay = true;
+  autoplayRemaining = (spinsCount == null) ? null : Number(spinsCount);
+  btnAuto.classList.add('active');
+  updateAutoplayButtonLabel();   // ← вместо квадрата
+
+  if (!spinning) {
+    spin();
+  }
+}
+
+function stopAutoplay() {
+  autoplay = false;
+  autoplayRemaining = 0;
+  btnAuto.classList.remove('active');
+  updateAutoplayButtonLabel();   // вернёт 'AUTO'
+}
+
+
+btnAuto.onclick = () => {
+  if (sessionDead) return;
+
+  if (autoplay) {
+    // если автоплей уже крутится — кнопка превращается в STOP
+    stopAutoplay();
+  } else if (dlgAutoplay) {
+    // открыть меню выбора количества спинов
+    dlgAutoplay.showModal();
+  }
 };
+
 btnSpin.addEventListener('click', (ev) => {
   ev.preventDefault();
   ev.stopPropagation();
@@ -288,9 +390,11 @@ async function finalizeRoundIfNeeded(outcome){
   if (!outcome || !Number.isFinite(outcome.win) || outcome.win <= 0) return null;
   try {
     const res = await endRound(); // ожидаем { balance: {amount,currency} }
-    if (res && res.balance && typeof res.balance.amount === 'number') {
-      lblBalance.textContent = fmtMoneyInt(res.balance.amount);
+       if (res && res.balance && typeof res.balance.amount === 'number') {
+      balanceAmount = res.balance.amount;
+      lblBalance.textContent = fmtMoneyInt(balanceAmount);
     }
+
     return res;
    } catch (e) {
     console.error('end-round failed', e);
@@ -320,14 +424,23 @@ async function spin(){
   // сбросить пульсацию с прошлого спина
   wheel.stopPulse();
   spinning = true; btnSpin.disabled = true; betDec.disabled = betInc.disabled = true;
-  try {
+    try {
     const amount = betLevels[betIndex];
-      betEvent({
+
+    // 👇 оптимистично списываем ставку локально
+    if (typeof balanceAmount === 'number' && balanceAmount >= amount) {
+      balanceAmount -= amount;
+      lblBalance.textContent = fmtMoneyInt(balanceAmount);
+    }
+
+    betEvent({
       type: 'SPIN_CLICK',
       amount,
       mode: modeKey,
     }).catch(() => {});
+
     const res = await play(amount, modeKey);
+
 const outcome = res.round?.outcome || { index: 0, win: 0, mult: 0 };
  // логируем результат раунда
     betEvent({
@@ -347,7 +460,10 @@ if (outcome.win > 0) {
 lblLastWin.textContent = fmtMoneyInt(outcome.win);
 
 // сначала обновляем баланс по ответу /wallet/play
-lblBalance.textContent = fmtMoneyInt(res.balance.amount);
+if (res && res.balance && typeof res.balance.amount === 'number') {
+  balanceAmount = res.balance.amount;
+  lblBalance.textContent = fmtMoneyInt(balanceAmount);
+}
 
 // если есть выигрыш – добиваем раунд через /wallet/end-round
 await finalizeRoundIfNeeded(outcome);
@@ -357,6 +473,7 @@ await finalizeRoundIfNeeded(outcome);
 
   if (code === 'ERR_IPB') {
     showToast('Insufficient balance', 'warn');
+    stopAutoplay(); // вырубаем автоспин, если не хватает денег
   } else if (code === 'ERR_VAL') {
     showToast('Invalid bet/params', 'error');
   } else if (code === 'ERR_IS' || code === 'ERR_ATE') {
@@ -381,9 +498,24 @@ await finalizeRoundIfNeeded(outcome);
   if (sessionDead) return;
   btnSpin.disabled = false;
   betDec.disabled = betInc.disabled = false;
-  if (autoplay) setTimeout(spin, 350);
+
+  if (autoplay) {
+    // уменьшаем счётчик, если не бесконечный режим
+    if (autoplayRemaining !== null) {
+      autoplayRemaining -= 1;
+      if (autoplayRemaining <= 0) {
+        stopAutoplay();
+        return;
+      }
+    }
+    // обновляем надпись на кнопке AUTO (остаток или ∞)
+    updateAutoplayButtonLabel();
+    setTimeout(spin, 350);
+  }
 }
 }
+
+
 
 // init
 (async function init(){
@@ -392,7 +524,8 @@ await finalizeRoundIfNeeded(outcome);
     currency = data.balance?.currency || 'USD';
     rebuildNumberFormat();
 
-lblBalance.textContent = fmtMoneyInt(data.balance?.amount || 0);
+balanceAmount = data.balance?.amount || 0;
+lblBalance.textContent = fmtMoneyInt(balanceAmount);
     // применяем конфиг
     if (data.config){
       config = { ...config, ...data.config };
