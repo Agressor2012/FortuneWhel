@@ -38,7 +38,36 @@
         <button id="btn-spin" class="spin">SPIN</button>
         <button id="btn-autoplay" class="ghost" aria-pressed="false">AUTO</button>
       </footer>
+<!-- BET MENU -->
+    <dialog id="bet-dialog" aria-label="Bet menu">
+      <div class="bet-modal">
+        <div class="bet-modal-header">
+          <h3>BET MENU</h3>
+          <button
+            type="button"
+            id="bet-menu-close"
+            class="bet-modal-close"
+            aria-label="Close bet menu"
+          >
+            ✕
+          </button>
+        </div>
 
+        <div class="bet-modal-toprow">
+          <button type="button" id="bet-menu-dec" class="bet-menu-step">−</button>
+          <div id="bet-current" class="bet-current">1.00</div>
+          <button type="button" id="bet-menu-inc" class="bet-menu-step">+</button>
+        </div>
+
+        <div id="bet-menu-grid" class="bet-modal-grid">
+          <!-- Кнопки ставок добавит JS -->
+        </div>
+
+        <button type="button" id="bet-confirm" class="bet-modal-confirm">
+          CONFIRM
+        </button>
+      </div>
+    </dialog>
       <!-- лимиты из RGS -->
       <div class="limits" id="limits">Limits: —</div>
     </div>

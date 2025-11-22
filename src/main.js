@@ -45,6 +45,15 @@ const limitsEl = document.getElementById('limits');
 const toastEl = document.getElementById('toast');
 const rulesRtp = document.getElementById('rules-rtp');
 const rulesMax = document.getElementById('rules-maxwin');
+// BET MENU dialog
+const dlgBet = document.getElementById('bet-dialog');
+const betMenuGrid = dlgBet ? dlgBet.querySelector('#bet-menu-grid') : null;
+const betCurrentLabel = document.getElementById('bet-current');
+const betMenuDec = document.getElementById('bet-menu-dec');
+const betMenuInc = document.getElementById('bet-menu-inc');
+const betMenuConfirm = document.getElementById('bet-confirm');
+const betMenuClose = document.getElementById('bet-menu-close');
+
 // AUTOPLAY dialog
 const dlgAutoplay      = document.getElementById('autoplay-dialog');
 const btnAutoplayClose = document.getElementById('autoplay-close');
@@ -185,6 +194,8 @@ let jurisdiction = {
 };
 let betLevels = [...config.betLevels];
 let betIndex = Math.max(0, betLevels.indexOf(1_000_000));
+let betMenuTempIndex = betIndex;
+
 function clampBetIndex(i){ return Math.max(0, Math.min(betLevels.length-1, i)); }
 function updateBetLabel(){ betLabel.textContent = fmtMoneyInt(betLevels[betIndex]); }
 function updateLimitsLabel(){
@@ -268,9 +279,57 @@ function enforceBetWithinLimits(){
   }
 
   betIndex = clampBetIndex(betIndex);
+  betMenuTempIndex = betIndex;   // 👈 синхронизируем временный индекс
   updateBetLabel();
   updateLimitsLabel();
 }
+function refreshBetMenuVisuals() {
+  if (!betLevels.length) return;
+  const safeIndex = clampBetIndex(betMenuTempIndex);
+  betMenuTempIndex = safeIndex;
+
+  if (betCurrentLabel) {
+    betCurrentLabel.textContent = fmtMoneyInt(betLevels[safeIndex]);
+  }
+
+  if (betMenuGrid) {
+    const buttons = betMenuGrid.querySelectorAll('.bet-option');
+    buttons.forEach((btn, idx) => {
+      btn.classList.toggle('selected', idx === safeIndex);
+    });
+  }
+}
+
+function renderBetMenu() {
+  if (!dlgBet || !betMenuGrid) return;
+  if (!betLevels.length) return;
+
+  betMenuGrid.innerHTML = '';
+
+  betLevels.forEach((v, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bet-option';
+    btn.textContent = fmtMoneyInt(v);
+    if (idx === betMenuTempIndex) btn.classList.add('selected');
+    btn.addEventListener('click', () => {
+      betMenuTempIndex = idx;
+      refreshBetMenuVisuals();
+    });
+    betMenuGrid.appendChild(btn);
+  });
+
+  refreshBetMenuVisuals();
+}
+
+function openBetMenu() {
+  if (!dlgBet) return;
+  // стартуем с текущей ставки
+  betMenuTempIndex = clampBetIndex(betIndex);
+  renderBetMenu();
+  dlgBet.showModal();
+}
+
 function applyJurisdictionFlags() {
   const body = document.body;
   if (!body || !jurisdiction) return;
@@ -284,6 +343,35 @@ function applyJurisdictionFlags() {
   if (jurisdiction.disabledTurbo) {
     body.classList.add('no-turbo');
   }
+}
+if (dlgBet) {
+  if (betMenuDec) {
+    betMenuDec.addEventListener('click', () => {
+      betMenuTempIndex = clampBetIndex(betMenuTempIndex - 1);
+      refreshBetMenuVisuals();
+    });
+  }
+  if (betMenuInc) {
+    betMenuInc.addEventListener('click', () => {
+      betMenuTempIndex = clampBetIndex(betMenuTempIndex + 1);
+      refreshBetMenuVisuals();
+    });
+  }
+  if (betMenuConfirm) {
+    betMenuConfirm.addEventListener('click', () => {
+      betIndex = clampBetIndex(betMenuTempIndex);
+      updateBetLabel();
+      dlgBet.close();
+    });
+  }
+  if (betMenuClose) {
+    betMenuClose.addEventListener('click', () => dlgBet.close());
+  }
+
+  dlgBet.addEventListener('cancel', (ev) => {
+    ev.preventDefault();
+    dlgBet.close();
+  });
 }
 
 // UI wiring
@@ -307,6 +395,13 @@ document.querySelectorAll('.mode').forEach(btn => {
 
 betDec.onclick = ()=>{ betIndex = clampBetIndex(betIndex-1); updateBetLabel(); };
 betInc.onclick = ()=>{ betIndex = clampBetIndex(betIndex+1); updateBetLabel(); };
+if (betLabel) {
+  betLabel.addEventListener('click', () => {
+    if (sessionDead) return;
+    openBetMenu();
+  });
+}
+
 
 btnRules.onclick = ()=> dlgRules.showModal();
 btnCloseRules.onclick = ()=> dlgRules.close();

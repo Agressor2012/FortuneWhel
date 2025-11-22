@@ -215,4 +215,127 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 .rules-body li + li{
   margin-top:6px;
 }
+/* BET MENU modal */
+#bet-dialog{
+  border:none;
+  padding:0;
+  background:transparent;
+}
+
+#bet-dialog::backdrop{
+  background:rgba(0,0,0,0.45);
+}
+
+.bet-modal{
+  background:#151827;
+  border-radius:16px;
+  padding:20px 24px 18px;
+  max-width:420px;
+  width:min(420px,90vw);
+  box-shadow:0 18px 45px rgba(0,0,0,.7);
+  color:#e3e6f0;
+}
+
+.bet-modal-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+
+.bet-modal-header h3{
+  margin:0;
+  font-size:15px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:#f5f7ff;
+}
+
+.bet-modal-close{
+  border:none;
+  background:transparent;
+  color:#9ca3c7;
+  cursor:pointer;
+  font-size:18px;
+  line-height:1;
+  padding:2px 4px;
+}
+
+.bet-modal-toprow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:14px;
+}
+
+.bet-menu-step{
+  flex:0 0 auto;
+  width:44px;
+  height:36px;
+  border-radius:10px;
+  border:none;
+  background:#101323;
+  color:#d0d4f5;
+  cursor:pointer;
+  font-size:18px;
+  font-weight:600;
+}
+
+.bet-current{
+  flex:1 1 auto;
+  height:36px;
+  border-radius:10px;
+  background:#101323;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:14px;
+  font-weight:600;
+  color:#ffffff;
+}
+
+.bet-modal-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:16px;
+  max-height:260px;
+  overflow-y:auto;
+}
+
+.bet-option{
+  border:none;
+  border-radius:10px;
+  background:#101323;
+  color:#d0d4f5;
+  padding:9px 0;
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+}
+
+.bet-option.selected{
+  background:linear-gradient(90deg,#7f5af0,#ff4d9d);
+  color:#fff;
+}
+
+.bet-modal-confirm{
+  width:100%;
+  border:none;
+  border-radius:12px;
+  padding:10px 0;
+  background:#1a1e2b;
+  color:#fff;
+  cursor:pointer;
+  font-weight:600;
+  font-size:13px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  margin-top:4px;
+}
+
+.bet-modal-confirm:hover{
+  background:#202438;
+}
 
