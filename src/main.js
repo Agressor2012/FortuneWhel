@@ -238,6 +238,10 @@ function applyJurisdictionFlags() {
 // UI wiring
 document.querySelectorAll('.mode').forEach(btn => {
   btn.addEventListener('click', () => {
+     // 🔹 при смене режима гасим старый выигрыш и пульсацию
+    if (typeof wheel.stopPulse === 'function') {
+      wheel.stopPulse();
+    }
     document.querySelectorAll('.mode').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
 

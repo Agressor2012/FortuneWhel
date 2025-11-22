@@ -20,6 +20,9 @@ export class Wheel {
  
   setSlots(slots) {
     this.slots = slots;
+     // 🔹 сбрасываем индекс выигрыша и пульс при любой смене набора сегментов
+  this.highlightIndex = -1;
+  this.pulseScale = 1;
     this.draw();
   }
 setTextStyle(style) {
