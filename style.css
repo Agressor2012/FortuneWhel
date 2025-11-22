@@ -34,13 +34,20 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
   width:100%; height:auto; display:block; border-radius:50%;
   box-shadow:0 0 0 8px rgba(255,255,255,0.05),0 20px 60px rgba(0,0,0,0.45)
 }
+
 .pointer{
-  position:absolute; top:-18px; left:50%; transform:translateX(-50%);
-  z-index:2; font-size:24px; line-height:1; pointer-events:none;
-  color:#ff4d9d; text-shadow:0 0 16px rgba(255,77,157,.8)
+  position:absolute;
+  top:50%;
+  right:-18px;                /* стрелка справа от колеса */
+  transform:translateY(-50%) rotate(-90deg); /* повёрнута влево, внутрь колеса */
+  z-index:2;
+  font-size:24px;
+  line-height:1;
+  pointer-events:none;
+  color:#ff4d9d;
+  text-shadow:0 0 16px rgba(255,77,157,.8);
 }
-/* если нужен разворот на 180°: */
- .pointer{ transform:translateX(-50%) rotate(180deg); } 
+
 
 .limits{padding:8px 16px; opacity:.8; font-size:12px}
 

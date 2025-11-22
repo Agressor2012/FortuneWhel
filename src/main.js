@@ -280,7 +280,10 @@ async function finalizeRoundIfNeeded(outcome){
 }
 
 async function spin(){
+
   if (spinning) return;
+  // сбросить пульсацию с прошлого спина
+  wheel.stopPulse();
   spinning = true; btnSpin.disabled = true; betDec.disabled = betInc.disabled = true;
   try {
     const amount = betLevels[betIndex];
@@ -301,6 +304,10 @@ const outcome = res.round?.outcome || { index: 0, win: 0, mult: 0 };
       mode: modeKey,
     }).catch(() => {});
 await wheel.spinTo(outcome.index, { duration: 1300 });
+// запускаем пульсацию только при выигрыше
+if (outcome.win > 0) {
+  wheel.startWinPulse(outcome.index);
+}
 
 lblLastWin.textContent = fmtMoneyInt(outcome.win);
 

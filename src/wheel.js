@@ -7,7 +7,9 @@ export class Wheel {
     this.ui = ui;
     this.rotation = 0; // radians
     this.slots = [];
-    this.colors = ["#1f51ff","#00c2ff","#7f5af0","#ff4d9d","#36e2a4","#ffd166","#ef476f","#06d6a0"];
+    this.colors = ["#1f51ff","#00c2ff","#7f5af0","#ff4d9d","#36e2a4","#ffd166","#ef476f","#06d6a0"]; // для подсветки и пульса текста
+    this.highlightIndex = -1;
+    this.pulseScale = 1;
   }
 
   setSlots(slots) {
@@ -15,7 +17,7 @@ export class Wheel {
     this.draw();
   }
 
-     draw(highlightIndex = -1) {
+       draw(highlightIndex = this.highlightIndex) {
     const ctx = this.ctx;
     const { width, height } = this.canvas;
     const cx = width / 2;
@@ -75,12 +77,7 @@ export class Wheel {
       const end = start + arc;
 
       const isRed = (i % 2 === 0);
-      let baseColor = isRed ? RED : WHITE;
-
-      // подсветка выигрыша
-      if (i === highlightIndex) {
-        baseColor = "#ffffff"; // делает сектор полностью белым
-      }
+      const baseColor = isRed ? RED : WHITE; // БЕЗ перекраски выигрыша в белый
 
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -98,7 +95,7 @@ export class Wheel {
       ctx.stroke();
     }
 
-    // окружность по краю клиньев
+    // окружность по краю клиньев (если хочешь убрать и её — можно просто закомментировать блок)
     ctx.beginPath();
     ctx.arc(0, 0, wedgeRadius, 0, TWO_PI);
     ctx.strokeStyle = "rgba(0,0,0,0.65)";
@@ -127,12 +124,13 @@ export class Wheel {
       ctx.fill();
     }
 
-    // === 5. текст по кругу (красно-белая схема) ===
-    ctx.font = "bold 20px Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial";
+// === 5. текст по кругу ===
+    ctx.font = "bold 60px Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    const textRadius = wedgeRadius - 26;
+    // чуть ближе к центру, чтобы влез крупный текст
+    const textRadius = wedgeRadius - 90;
 
     for (let i = 0; i < n; i++) {
       const mid = i * arc + arc / 2;
@@ -141,24 +139,27 @@ export class Wheel {
 
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(mid + Math.PI / 2);
 
-      const isRed = (i % 2 === 0);
+      // текст вдоль ячейки (радиально)
+      ctx.rotate(mid);
 
-      // цвет текста:
-      //  - на красных секторах — белый
-      //  - на белых секторах — красный
-      //  - на подсвеченном (выигрышном) — красный
-      if (i === highlightIndex) {
-        ctx.fillStyle = RED;
-      } else {
-        ctx.fillStyle = isRed ? "#ffffff" : RED;
+      const isRed = (i % 2 === 0); // как и при раскраске секторов
+
+      // КРАСНЫЙ сектор  -> БЕЛЫЙ текст
+      // БЕЛЫЙ сектор    -> КРАСНЫЙ текст
+      ctx.fillStyle = isRed ? "#ffffff" : RED;
+
+      // если это выигрышный сектор — даём пульс по размеру (цвет не трогаем)
+      if (i === highlightIndex && typeof this.pulseScale === "number" && this.pulseScale !== 1) {
+        ctx.scale(this.pulseScale, this.pulseScale);
       }
 
       const label = this.slots[i].label ?? String(this.slots[i].mult);
       ctx.fillText(label, 0, 0);
       ctx.restore();
     }
+
+
 
     // === 6. центральный узел ===
     const hubOuter = innerRadius * 0.32;
@@ -184,6 +185,7 @@ export class Wheel {
 
 
 
+
   // Animate to land on index; duration 1.2–1.5s ease-out.
   async spinTo(index, options = {}) {
   const duration = options.duration ?? 1300;   // ms
@@ -193,8 +195,10 @@ export class Wheel {
   const TWO_PI = Math.PI * 2;
   const arc = TWO_PI / n;
 
-  // Цель: середина нужного сектора под верхним маркером (12 часов)
-  const targetAngleCentered = (Math.PI * 1.5) - (index * arc + arc / 2);
+  // Цель: середина нужного сектора под правым маркером (3 часа)
+  const sectorMidAngle = index * arc + arc / 2;
+  // хотим, чтобы sectorMidAngle + rotation = 0 (ось 3 часов)
+  const targetAngleCentered = -sectorMidAngle;
 
   // Текущий угол в [0, 2π)
   let current = this.rotation % TWO_PI;
@@ -226,4 +230,38 @@ export class Wheel {
     requestAnimationFrame(step);
   });
 }
+  // Запуск пульсации текста в выигрышном секторе
+  startWinPulse(index) {
+    this.highlightIndex = index;
+    const maxScale = 1.35;       // насколько раздуваем текст
+    const speed = 2;             // количество «вдохов» в секунду
+    const start = performance.now();
+
+    const animate = (now) => {
+      // если за это время начался новый спин и highlightIndex сброшен — выходим
+      if (this.highlightIndex !== index) {
+        this.pulseScale = 1;
+        this.draw();
+        return;
+      }
+
+      const t = (now - start) / 1000; // секунды
+      // плавный синус от 1 до maxScale
+      const sNorm = 0.5 * (1 + Math.sin(2 * Math.PI * speed * t)); // [0..1]
+      this.pulseScale = 1 + (maxScale - 1) * sNorm;
+
+      this.draw();
+      requestAnimationFrame(animate);
+    };
+
+    requestAnimationFrame(animate);
+  }
+
+  // Сброс пульсации (перед новым спином)
+  stopPulse() {
+    this.highlightIndex = -1;
+    this.pulseScale = 1;
+    this.draw();
+  }
+
 }
