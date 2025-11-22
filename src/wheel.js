@@ -10,13 +10,36 @@ export class Wheel {
     this.colors = ["#1f51ff","#00c2ff","#7f5af0","#ff4d9d","#36e2a4","#ffd166","#ef476f","#06d6a0"]; // для подсветки и пульса текста
     this.highlightIndex = -1;
     this.pulseScale = 1;
+      // 👇 настройки текста по умолчанию
+    this.textStyle = {
+      fontSize: 60,        // px
+      radiusOffset: 90,    // сколько отнять от wedgeRadius
+      angleOffsetDeg: 0,   // доп. поворот текста в градусах
+    };
   }
-
+ 
   setSlots(slots) {
     this.slots = slots;
     this.draw();
   }
-
+setTextStyle(style) {
+    if (!style) {
+      // сброс на дефолт
+      this.textStyle = {
+        fontSize: 60,
+        radiusOffset: 90,
+        angleOffsetDeg: 0,
+      };
+    } else {
+      this.textStyle = {
+        fontSize: style.fontSize ?? this.textStyle.fontSize,
+        radiusOffset: style.radiusOffset ?? this.textStyle.radiusOffset,
+        angleOffsetDeg: style.angleOffsetDeg ?? this.textStyle.angleOffsetDeg,
+      };
+    }
+    // сразу перерисуем с новыми настройками
+    this.draw();
+  }
        draw(highlightIndex = this.highlightIndex) {
     const ctx = this.ctx;
     const { width, height } = this.canvas;
@@ -125,12 +148,16 @@ export class Wheel {
     }
 
 // === 5. текст по кругу ===
-    ctx.font = "bold 60px Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial";
+    const fontSize = this.textStyle?.fontSize ?? 60;
+    ctx.font = `bold ${fontSize}px Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    // чуть ближе к центру, чтобы влез крупный текст
-    const textRadius = wedgeRadius - 90;
+    const radiusOffset = this.textStyle?.radiusOffset ?? 90;
+    const textRadius = wedgeRadius - radiusOffset;
+
+    const angleOffset =
+      ((this.textStyle?.angleOffsetDeg ?? 0) * Math.PI) / 180;
 
     for (let i = 0; i < n; i++) {
       const mid = i * arc + arc / 2;
@@ -140,17 +167,18 @@ export class Wheel {
       ctx.save();
       ctx.translate(x, y);
 
-      // текст вдоль ячейки (радиально)
-      ctx.rotate(mid);
+      // текст вдоль ячейки + дополнительный угол (если задан)
+      ctx.rotate(mid + angleOffset);
 
       const isRed = (i % 2 === 0); // как и при раскраске секторов
 
-      // КРАСНЫЙ сектор  -> БЕЛЫЙ текст
-      // БЕЛЫЙ сектор    -> КРАСНЫЙ текст
+      // КРАСНЫЙ сектор -> белый текст, БЕЛЫЙ сектор -> красный текст
       ctx.fillStyle = isRed ? "#ffffff" : RED;
 
-      // если это выигрышный сектор — даём пульс по размеру (цвет не трогаем)
-      if (i === highlightIndex && typeof this.pulseScale === "number" && this.pulseScale !== 1) {
+      // пульс для выигрышного сектора (цвет не трогаем)
+      if (i === highlightIndex &&
+          typeof this.pulseScale === "number" &&
+          this.pulseScale !== 0.7) {
         ctx.scale(this.pulseScale, this.pulseScale);
       }
 

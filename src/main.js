@@ -5,6 +5,30 @@ import { rgsInit, play, endRound, betEvent, balance as apiBalance, getEnv } from
 
 const canvas = document.getElementById('wheel');
 const wheel = new Wheel(canvas);
+// Настройки текста по режимам (можно крутить под себя)
+const TEXT_STYLES = {
+  SAFE: {
+    fontSize: 80,   // поменьше, если меньше сегментов
+    radiusOffset: 100,
+    angleOffsetDeg: 0,
+  },
+  STANDARD: {
+    fontSize: 50,
+    radiusOffset: 90,
+    angleOffsetDeg: 0,
+  },
+  HIGH: {
+    fontSize: 40,
+    radiusOffset: 86,
+    angleOffsetDeg: 0,
+  },
+  LUCK: {
+    fontSize: 70,   // можно сделать крупнее, там всего 4 сектора
+    radiusOffset: 110,
+    angleOffsetDeg: 0,
+  },
+};
+
 
 const lblBalance = document.getElementById('balance');
 const lblLastWin = document.getElementById('lastwin');
@@ -27,6 +51,12 @@ let modesConfigFromRgs = {};
 rebuildWheelSlots(); // на старте будет fallback (до auth), это ок
 
 function rebuildWheelSlots() {
+  // 0) применяем настройки текста под текущий режим
+  const style = TEXT_STYLES[modeKey];
+  if (style) {
+    wheel.setTextStyle(style);
+  }
+
   // 1) сначала пробуем использовать layout с бэка
   const modeCfg = modesConfigFromRgs[modeKey];
   if (modeCfg && Array.isArray(modeCfg.wheel) && modeCfg.wheel.length) {
@@ -48,6 +78,7 @@ function rebuildWheelSlots() {
   // 3) совсем аварийный fallback
   wheel.setSlots([{ mult: 0, label: '0x' }]);
 }
+
 // env
 const { lang, device } = getEnv();
 
