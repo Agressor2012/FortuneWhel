@@ -122,11 +122,11 @@ setTextStyle(style) {
     }
 
     // окружность по краю клиньев (если хочешь убрать и её — можно просто закомментировать блок)
-    ctx.beginPath();
-    ctx.arc(0, 0, wedgeRadius, 0, TWO_PI);
-    ctx.strokeStyle = "rgba(0,0,0,0.65)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // ctx.beginPath();
+    // ctx.arc(0, 0, wedgeRadius, 0, TWO_PI);
+    // ctx.strokeStyle = "rgba(0,0,0,0.65)";
+    // ctx.lineWidth = 2;
+    // ctx.stroke();
 
     // === 4. лампочки по ободу ===
     const bulbsCount = n * 2;
