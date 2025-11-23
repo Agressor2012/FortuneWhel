@@ -8,27 +8,36 @@
   </head>
   <body>
     <div id="app">
-      <<header class="topbar">
+<header class="topbar">
   <div class="balance">Balance: <span id="balance">—</span></div>
   <div class="lastwin">Win: <span id="lastwin">—</span></div>
 
-  <!-- Кнопка звука -->
-  <button
-    id="btn-sound"
-    type="button"
-    class="ghost"
-    aria-pressed="false"
-    aria-label="Toggle sound"
-  >🔊</button>
+  <div class="topbar-right">
+    <button
+      id="btn-sound"
+      type="button"
+      class="ghost"
+      aria-pressed="false"
+      aria-label="Toggle sound"
+    >🔊</button>
 
-  <button id="btn-rules" class="ghost" aria-haspopup="dialog" aria-controls="rules">?</button>
+    <button
+      id="btn-rules"
+      class="ghost"
+      aria-haspopup="dialog"
+      aria-controls="rules"
+    >?</button>
+  </div>
 </header>
+
 
 
       <main class="stage">
        <div class="wheel-wrap">
   <canvas id="wheel" width="720" height="720" aria-label="wheel"></canvas>
   <img class="pointer" src="./assets/marks/mark.png" alt="" aria-hidden="true">
+  <!-- всплывающий текст выигрыша в центре -->
+  <div id="win-popup" class="win-popup"></div>
 </div>
 
       </main>

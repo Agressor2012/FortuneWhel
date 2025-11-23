@@ -27,6 +27,11 @@ const SOUND_CONFIG = {
     volume: 1.0,
     loop: false,
   },
+    click: {
+    src: './assets/sound/click.mp3', // щелчок по кнопкам
+    volume: 0.4,
+    loop: false,
+  },
 };
 
 function createSound({ src, volume, loop }) {
@@ -96,6 +101,13 @@ function playWinSound() {
     SFX.win.play().catch(() => {});
   } catch {}
 }
+function playClickSound() {
+  if (!SFX.click) return;
+  try {
+    SFX.click.currentTime = 0;
+    SFX.click.play().catch(() => {});
+  } catch {}
+}
 
 // Настройки текста по режимам (можно крутить под себя)
 const TEXT_STYLES = {
@@ -138,6 +150,35 @@ const limitsEl = document.getElementById('limits');
 const toastEl = document.getElementById('toast');
 const rulesRtp = document.getElementById('rules-rtp');
 const rulesMax = document.getElementById('rules-maxwin');
+// центр колеса — всплывающая сумма выигрыша
+const winPopupEl = document.getElementById('win-popup');
+
+// конфиг анимации суммы выигрыша
+const WIN_POPUP_CONFIG = {
+  enabled: true,       // общий выключатель; если захочешь убрать фичу — ставишь false
+  durationMs: 900,     // длительность анимации (должно совпадать с CSS, либо переопределится через CSS-переменную)
+  minWinToShow: 1,     // минимальный win в "копейках", при котором показываем popup (>0 всё равно, но можно поднять порог)
+};
+function showWinPopup(amountInt) {
+  if (!WIN_POPUP_CONFIG.enabled) return;
+  if (!winPopupEl) return;
+  if (!Number.isFinite(amountInt) || amountInt <= 0) return;
+
+  // текст выигрыша, тот же формат что и в Win-panel
+  winPopupEl.textContent = fmtMoneyInt(amountInt);
+
+  // пробрасываем длительность в CSS (если хочешь всё настраивать из JS)
+  winPopupEl.style.setProperty('--win-popup-duration', `${WIN_POPUP_CONFIG.durationMs}ms`);
+
+  // сбрасываем прошлую анимацию (на случай авто-спина с несколькими выигрышами подряд)
+  winPopupEl.classList.remove('show');
+  // форсим reflow, чтобы браузер реально пересчитал анимацию
+  // eslint-disable-next-line no-unused-expressions
+  void winPopupEl.offsetWidth;
+  // запускаем новую анимацию
+  winPopupEl.classList.add('show');
+}
+
 // BET MENU dialog
 const dlgBet = document.getElementById('bet-dialog');
 const betMenuGrid = dlgBet ? dlgBet.querySelector('#bet-menu-grid') : null;
@@ -196,7 +237,18 @@ if (dlgAutoplay) {
     ev.preventDefault();
     dlgAutoplay.close();
   });
+    // клик по фону (вне карточки) закрывает диалог
+  dlgAutoplay.addEventListener('click', (ev) => {
+    const content = dlgAutoplay.querySelector('.autoplay-modal');
+    if (!content) return;
+    // если кликнули не по содержимому модалки — закрываем
+    if (!content.contains(ev.target)) {
+      dlgAutoplay.close();
+    }
+  });
 }
+
+
 
 // станет:
 let modeKey = 'SAFE';
@@ -465,7 +517,16 @@ if (dlgBet) {
     ev.preventDefault();
     dlgBet.close();
   });
+    // клик по фону (вне карточки) закрывает диалог ставок
+  dlgBet.addEventListener('click', (ev) => {
+    const content = dlgBet.querySelector('.bet-modal');
+    if (!content) return;
+    if (!content.contains(ev.target)) {
+      dlgBet.close();
+    }
+  });
 }
+
 
 // UI wiring
 document.querySelectorAll('.mode').forEach(btn => {
@@ -512,13 +573,32 @@ if (btnSound) {
   });
 }
 
-btnRules.onclick = ()=> dlgRules.showModal();
-btnCloseRules.onclick = ()=> dlgRules.close();
-dlgRules.addEventListener('cancel', (ev) => {
-  ev.preventDefault();
-  dlgRules.close();
-});
+if (dlgRules) {
+  btnRules.onclick = () => dlgRules.showModal();
+  btnCloseRules.onclick = () => dlgRules.close();
 
+  dlgRules.addEventListener('cancel', (ev) => {
+    ev.preventDefault();
+    dlgRules.close();
+  });
+
+  // клик по фону (вне карточки правил) закрывает окно
+  dlgRules.addEventListener('click', (ev) => {
+    const content = dlgRules.querySelector('.rules-modal');
+    if (!content) return;
+    if (!content.contains(ev.target)) {
+      dlgRules.close();
+    }
+  });
+}
+
+// Щелчок по всем кнопкам, кроме SPIN
+document.querySelectorAll('button').forEach((btn) => {
+  if (btn.id === 'btn-spin') return; // спин — без звука
+  btn.addEventListener('click', () => {
+    playClickSound();
+  });
+});
 let spinning = false,
     autoplay = false,
     autoplayRemaining = 0,
@@ -588,6 +668,29 @@ btnSpin.addEventListener('click', (ev) => {
   ev.stopImmediatePropagation?.();
   spin();
 });
+// Запуск спина по пробелу
+document.addEventListener('keydown', (ev) => {
+  // ev.code надёжнее, но на всякий случай проверим и key
+  if (ev.code !== 'Space' && ev.key !== ' ') return;
+
+  // если открыты диалоги (rules / autoplay / bet) — пробел игнорируем, чтобы не мешать
+  if ((dlgRules && dlgRules.open) ||
+      (dlgAutoplay && dlgAutoplay.open) ||
+      (dlgBet && dlgBet.open)) {
+    return;
+  }
+
+  if (sessionDead) return;
+
+  // чтобы не было "скролла вниз" на пробел
+  ev.preventDefault();
+
+  // имитируем клик по кнопке SPIN (уважает disabled)
+  if (btnSpin && !btnSpin.disabled) {
+    btnSpin.click();
+  }
+});
+
 // завершение раунда на RGS
 async function finalizeRoundIfNeeded(outcome){
   // В простом случае дергаем end-round только при выигрыше
@@ -665,6 +768,7 @@ await wheel.spinTo(outcome.index, { duration: 1300 });
 if (outcome.win > 0) {
   wheel.startWinPulse(outcome.index);
    playWinSound();
+   showWinPopup(outcome.win); // 👈 всплывающая сумма в центре
 }
 
 lblLastWin.textContent = fmtMoneyInt(outcome.win);
