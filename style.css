@@ -341,4 +341,17 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
 .bet-modal-confirm:hover{
   background:#202438;
 }
+/* Sound toggle button */
+#btn-sound{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:32px;
+  padding:6px;
+  font-size:16px;
+}
+
+#btn-sound.muted{
+  color:#ff4d9d; /* чуть подсветим, когда мут */
+}
 

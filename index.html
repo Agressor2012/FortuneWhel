@@ -8,11 +8,22 @@
   </head>
   <body>
     <div id="app">
-      <header class="topbar">
-        <div class="balance">Balance: <span id="balance">—</span></div>
-        <div class="lastwin">Win: <span id="lastwin">—</span></div>
-        <button id="btn-rules" class="ghost" aria-haspopup="dialog" aria-controls="rules">?</button>
-      </header>
+      <<header class="topbar">
+  <div class="balance">Balance: <span id="balance">—</span></div>
+  <div class="lastwin">Win: <span id="lastwin">—</span></div>
+
+  <!-- Кнопка звука -->
+  <button
+    id="btn-sound"
+    type="button"
+    class="ghost"
+    aria-pressed="false"
+    aria-label="Toggle sound"
+  >🔊</button>
+
+  <button id="btn-rules" class="ghost" aria-haspopup="dialog" aria-controls="rules">?</button>
+</header>
+
 
       <main class="stage">
        <div class="wheel-wrap">

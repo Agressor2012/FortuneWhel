@@ -5,6 +5,98 @@ import { rgsInit, play, endRound, betEvent, balance as apiBalance, getEnv } from
 
 const canvas = document.getElementById('wheel');
 const wheel = new Wheel(canvas);
+// ==== SOUND CONFIG ====
+const SOUND_CONFIG = {
+  ambient: {
+    src: './assets/sound/amb_fon.ogg', // амбиент
+    volume: 0.2,
+    loop: true,
+  },
+  ambient2: {
+    src: './assets/sound/back_fon.ogg', // второй слой фона
+    volume: 0.1,
+    loop: true,
+  },
+  spin: {
+    src: './assets/sound/while_sound.ogg', // звук вращения
+    volume: 0.9,
+    loop: true,
+  },
+  win: {
+    src: './assets/sound/win_jingle.mp3', // джингл выигрыша
+    volume: 1.0,
+    loop: false,
+  },
+};
+
+function createSound({ src, volume, loop }) {
+  const a = new Audio(src);
+  a.volume = volume;
+  a.loop = !!loop;
+  a.preload = 'auto';
+  return a;
+}
+
+const SFX = {};
+for (const [key, cfg] of Object.entries(SOUND_CONFIG)) {
+  SFX[key] = createSound(cfg);
+}
+
+let ambientStarted = false;
+let isMuted = false;
+
+function applyMuteState() {
+  // применяем mute ко всем звукам
+  Object.values(SFX).forEach((a) => {
+    if (!a) return;
+    a.muted = isMuted;
+  });
+}
+
+function ensureAmbientStarted() {
+  if (ambientStarted) return;
+  ambientStarted = true;
+  // амбиент 1
+  if (SFX.ambient) {
+    SFX.ambient.play().catch(() => {
+      // если браузер не дал стартануть — позволим попробовать ещё раз позже
+      ambientStarted = false;
+    });
+  }
+  // амбиент 2 параллельно
+  if (SFX.ambient2) {
+    SFX.ambient2.play().catch(() => {});
+  }
+
+  // сразу применяем mute к только что запущенным потокам
+  applyMuteState();
+}
+
+
+function playSpinSound() {
+  if (!SFX.spin) return;
+  try {
+    SFX.spin.currentTime = 0;
+    SFX.spin.play().catch(() => {});
+  } catch {}
+}
+
+function stopSpinSound() {
+  if (!SFX.spin) return;
+  try {
+    SFX.spin.pause();
+    SFX.spin.currentTime = 0;
+  } catch {}
+}
+
+function playWinSound() {
+  if (!SFX.win) return;
+  try {
+    SFX.win.currentTime = 0;
+    SFX.win.play().catch(() => {});
+  } catch {}
+}
+
 // Настройки текста по режимам (можно крутить под себя)
 const TEXT_STYLES = {
   SAFE: {
@@ -35,6 +127,7 @@ const lblLastWin = document.getElementById('lastwin');
 let balanceAmount = 0; // последняя известная цифра баланса в «копейках»
 const btnSpin = document.getElementById('btn-spin');
 const btnAuto = document.getElementById('btn-autoplay');
+const btnSound = document.getElementById('btn-sound');
 const btnRules = document.getElementById('btn-rules');
 const dlgRules = document.getElementById('rules');
 const btnCloseRules = document.getElementById('close-rules');
@@ -402,6 +495,22 @@ if (betLabel) {
   });
 }
 
+function updateSoundButtonLabel() {
+  if (!btnSound) return;
+  btnSound.classList.toggle('muted', isMuted);
+  btnSound.setAttribute('aria-pressed', String(isMuted));
+  btnSound.textContent = isMuted ? '🔇' : '🔊';
+}
+
+if (btnSound) {
+  // начальное состояние
+  updateSoundButtonLabel();
+  btnSound.addEventListener('click', () => {
+    isMuted = !isMuted;
+    applyMuteState();
+    updateSoundButtonLabel();
+  });
+}
 
 btnRules.onclick = ()=> dlgRules.showModal();
 btnCloseRules.onclick = ()=> dlgRules.close();
@@ -516,6 +625,11 @@ async function finalizeRoundIfNeeded(outcome){
 async function spin(){
 
   if (spinning) return;
+   // гарантируем, что фон стартанёт после первой юзер-активности
+  ensureAmbientStarted();
+
+  // звук вращения
+  playSpinSound();
   // сбросить пульсацию с прошлого спина
   wheel.stopPulse();
   spinning = true; btnSpin.disabled = true; betDec.disabled = betInc.disabled = true;
@@ -550,6 +664,7 @@ await wheel.spinTo(outcome.index, { duration: 1300 });
 // запускаем пульсацию только при выигрыше
 if (outcome.win > 0) {
   wheel.startWinPulse(outcome.index);
+   playWinSound();
 }
 
 lblLastWin.textContent = fmtMoneyInt(outcome.win);
@@ -588,6 +703,7 @@ await finalizeRoundIfNeeded(outcome);
     showToast('Error occurred', 'error');
   }
 } finally {
+   stopSpinSound();
   spinning = false;
   // если сессию или игру залочили — не переактивируем кнопки и автоспин
   if (sessionDead) return;

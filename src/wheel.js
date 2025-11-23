@@ -43,7 +43,8 @@ setTextStyle(style) {
     // сразу перерисуем с новыми настройками
     this.draw();
   }
-       draw(highlightIndex = this.highlightIndex) {
+       draw(highlightIndex = this.highlightIndex, isSpinning = false) {
+
     const ctx = this.ctx;
     const { width, height } = this.canvas;
     const cx = width / 2;
@@ -95,16 +96,17 @@ setTextStyle(style) {
 
     ctx.restore(); // тень только для обода
 
-    // === внутренняя тёмная дорожка ===
-    ctx.beginPath();
-    ctx.fillStyle = "#202225";
-    ctx.arc(0, 0, innerRadius, 0, TWO_PI);
-    ctx.fill();
-
-    // === клинья (красный / белый) ===
+       // === клинья (красный / белый) + текст (могут быть с блюром) ===
     const RED = "#d73333";
     const WHITE = "#f6f6f6";
 
+    ctx.save();
+    if (isSpinning) {
+      // лёгкий блюр, чтобы не било по глазам
+      ctx.filter = 'blur(1px)';
+    }
+
+    // --- клинья ---
     for (let i = 0; i < n; i++) {
       const start = i * arc;
       const end = start + arc;
@@ -127,6 +129,9 @@ setTextStyle(style) {
       ctx.lineTo(Math.cos(start) * wedgeRadius, Math.sin(start) * wedgeRadius);
       ctx.stroke();
     }
+
+    // === текст по кругу ===
+
 
     // === текст по кругу ===
     const fontSize = this.textStyle?.fontSize ?? 60;
@@ -166,7 +171,7 @@ setTextStyle(style) {
       ctx.fillText(label, 0, 0);
       ctx.restore();
     }
-
+    ctx.restore(); // снимаем blur для всего остального
     // === центральный узел ===
     const hubOuter = innerRadius * 0.32;
     const hubInner = innerRadius * 0.2;
@@ -264,21 +269,26 @@ setTextStyle(style) {
 
   const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 
-  return new Promise(resolve => {
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      this.rotation = startRot + delta * easeOutCubic(t);
-      this.draw();
-      if (t < 1) requestAnimationFrame(step);
-      else {
-        this.rotation = target;   // жёстко «снэпаем» на финальный угол
-        this.draw(index);
-        resolve();
-      }
-    };
-    requestAnimationFrame(step);
-  });
-}
+ return new Promise(resolve => {
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    this.rotation = startRot + delta * easeOutCubic(t);
+
+    const stillSpinning = t < 1;
+    // во время анимации включаем blur на клиньях
+    this.draw(undefined, stillSpinning);
+
+    if (stillSpinning) {
+      requestAnimationFrame(step);
+    } else {
+      this.rotation = target;   // жёстко «снэпаем» на финальный угол
+      this.draw(index, false);  // финальный кадр — без blur
+      resolve();
+    }
+  };
+  requestAnimationFrame(step);
+});
+  }
   // Запуск пульсации текста в выигрышном секторе
   startWinPulse(index) {
     this.highlightIndex = index;
