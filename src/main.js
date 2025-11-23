@@ -23,7 +23,7 @@ const TEXT_STYLES = {
     angleOffsetDeg: 0,
   },
   LUCK: {
-    fontSize: 70,   // можно сделать крупнее, там всего 4 сектора
+    fontSize: 55,   // можно сделать крупнее, там всего 4 сектора
     radiusOffset: 110,
     angleOffsetDeg: 0,
   },

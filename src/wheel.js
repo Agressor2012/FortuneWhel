@@ -58,21 +58,29 @@ setTextStyle(style) {
     const TWO_PI = Math.PI * 2;
     const arc = TWO_PI / n;
 
+    // Общая геометрия (используем и для вращающейся части, и для лампочек)
+    const outerRadius = radius;
+    const rimWidth = 26;
+    const innerRadius = outerRadius - rimWidth;
+    const wedgeRadius = innerRadius - 8;
+
+    // Фаза мигания лампочек: каждые ~200 мс меняем чёт/нечёт
+    const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    const blinkPhase = Math.floor(now / 200) % 2;
+
+    // =========================
+    // 1. ВРАЩАЮЩАЯСЯ ЧАСТЬ
+    // =========================
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(this.rotation);
 
-    // === внешнее свечение ===
+    // === внешнее свечение + золотой обод ===
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.55)";
     ctx.shadowBlur = 32;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 8;
-
-    // === 1. золотой обод ===
-    const outerRadius = radius;
-    const rimWidth = 26;
-    const innerRadius = outerRadius - rimWidth;
 
     const rimGrad = ctx.createRadialGradient(0, 0, innerRadius * 0.6, 0, 0, outerRadius);
     rimGrad.addColorStop(0, "#fce29c");
@@ -87,14 +95,13 @@ setTextStyle(style) {
 
     ctx.restore(); // тень только для обода
 
-    // === 2. внутренний тёмный круг ===
+    // === внутренняя тёмная дорожка ===
     ctx.beginPath();
     ctx.fillStyle = "#202225";
     ctx.arc(0, 0, innerRadius, 0, TWO_PI);
     ctx.fill();
 
-    // === 3. сектора (красный / белый) ===
-    const wedgeRadius = innerRadius - 8;
+    // === клинья (красный / белый) ===
     const RED = "#d73333";
     const WHITE = "#f6f6f6";
 
@@ -103,7 +110,7 @@ setTextStyle(style) {
       const end = start + arc;
 
       const isRed = (i % 2 === 0);
-      const baseColor = isRed ? RED : WHITE; // БЕЗ перекраски выигрыша в белый
+      const baseColor = isRed ? RED : WHITE; // без перекраски выигрыша
 
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -121,36 +128,7 @@ setTextStyle(style) {
       ctx.stroke();
     }
 
-    // окружность по краю клиньев (если хочешь убрать и её — можно просто закомментировать блок)
-    // ctx.beginPath();
-    // ctx.arc(0, 0, wedgeRadius, 0, TWO_PI);
-    // ctx.strokeStyle = "rgba(0,0,0,0.65)";
-    // ctx.lineWidth = 2;
-    // ctx.stroke();
-
-    // === 4. лампочки по ободу ===
-    const bulbsCount = n * 2;
-    const bulbsRadius = outerRadius - 13;
-    const bulbSize = 15;
-
-    for (let i = 0; i < bulbsCount; i++) {
-      const a = (i / bulbsCount) * TWO_PI;
-      const x = Math.cos(a) * bulbsRadius;
-      const y = Math.sin(a) * bulbsRadius;
-
-      const bulbGrad = ctx.createRadialGradient(x - 1, y - 1, 1, x, y, bulbSize);
-      bulbGrad.addColorStop(0, "#fffbe6");
-      bulbGrad.addColorStop(0.4, "#ffe58f");
-      bulbGrad.addColorStop(0.9, "#d48806");
-      bulbGrad.addColorStop(1, "rgba(0,0,0,0.4)");
-
-      ctx.beginPath();
-      ctx.fillStyle = bulbGrad;
-      ctx.arc(x, y, bulbSize, 0, TWO_PI);
-      ctx.fill();
-    }
-
-// === 5. текст по кругу ===
+    // === текст по кругу ===
     const fontSize = this.textStyle?.fontSize ?? 60;
     ctx.font = `bold ${fontSize}px Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial`;
     ctx.textAlign = "center";
@@ -158,9 +136,7 @@ setTextStyle(style) {
 
     const radiusOffset = this.textStyle?.radiusOffset ?? 90;
     const textRadius = wedgeRadius - radiusOffset;
-
-    const angleOffset =
-      ((this.textStyle?.angleOffsetDeg ?? 0) * Math.PI) / 180;
+    const angleOffset = ((this.textStyle?.angleOffsetDeg ?? 0) * Math.PI) / 180;
 
     for (let i = 0; i < n; i++) {
       const mid = i * arc + arc / 2;
@@ -170,18 +146,19 @@ setTextStyle(style) {
       ctx.save();
       ctx.translate(x, y);
 
-      // текст вдоль ячейки + дополнительный угол (если задан)
+      // текст вдоль ячейки + доп. угол
       ctx.rotate(mid + angleOffset);
 
-      const isRed = (i % 2 === 0); // как и при раскраске секторов
-
-      // КРАСНЫЙ сектор -> белый текст, БЕЛЫЙ сектор -> красный текст
+      const isRed = (i % 2 === 0);
+      // красный сектор -> белый текст, белый сектор -> красный текст
       ctx.fillStyle = isRed ? "#ffffff" : RED;
 
-      // пульс для выигрышного сектора (цвет не трогаем)
-      if (i === highlightIndex &&
-          typeof this.pulseScale === "number" &&
-          this.pulseScale !== 0.7) {
+      // пульс для выигрышного сектора
+      if (
+        i === highlightIndex &&
+        typeof this.pulseScale === "number" &&
+        this.pulseScale !== 1
+      ) {
         ctx.scale(this.pulseScale, this.pulseScale);
       }
 
@@ -190,9 +167,7 @@ setTextStyle(style) {
       ctx.restore();
     }
 
-
-
-    // === 6. центральный узел ===
+    // === центральный узел ===
     const hubOuter = innerRadius * 0.32;
     const hubInner = innerRadius * 0.2;
 
@@ -210,6 +185,49 @@ setTextStyle(style) {
     ctx.fillStyle = "#141518";
     ctx.arc(0, 0, hubInner, 0, TWO_PI);
     ctx.fill();
+
+    ctx.restore(); // конец вращающейся части
+
+    // =========================
+    // 2. ЛАМПОЧКИ (СТАТИЧНЫЕ, МИГАЮТ)
+    // =========================
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    const bulbsCount = n*2 ;
+    const bulbsRadius = outerRadius - 13;
+    const bulbSize = 15;
+
+    for (let i = 0; i < bulbsCount; i++) {
+      const a = (i / bulbsCount) * TWO_PI;
+      const x = Math.cos(a) * bulbsRadius;
+      const y = Math.sin(a) * bulbsRadius;
+      if (Math.abs(y) < 1 && x > 0) {
+       continue;
+      }
+      const isOn = ((i + blinkPhase) % 2) === 0;
+
+      let bulbGrad;
+      if (isOn) {
+        bulbGrad = ctx.createRadialGradient(x - 1, y - 1, 1, x, y, bulbSize);
+        bulbGrad.addColorStop(0, "#fffbe6");
+        bulbGrad.addColorStop(0.4, "#ffe58f");
+        bulbGrad.addColorStop(0.9, "#d48806");
+        bulbGrad.addColorStop(1, "rgba(0,0,0,0.4)");
+      } else {
+        // приглушённая лампочка
+        bulbGrad = ctx.createRadialGradient(x - 1, y - 1, 1, x, y, bulbSize);
+        bulbGrad.addColorStop(0, "#343744");
+        bulbGrad.addColorStop(0.4, "#252738");
+        bulbGrad.addColorStop(0.9, "#151621");
+        bulbGrad.addColorStop(1, "rgba(0,0,0,0.7)");
+      }
+
+      ctx.beginPath();
+      ctx.fillStyle = bulbGrad;
+      ctx.arc(x, y, bulbSize, 0, TWO_PI);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
