@@ -33,12 +33,37 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
   background-image:url("./assets/bg/bg_f.webp");
 }
 
-/* колесо + маркер */
-.wheel-wrap{ position:relative; z-index:1; width:min(92vw, 720px); aspect-ratio:1/1 }
+/* колесо + маркер — базовый размер */
+.wheel-wrap{
+  position:relative;
+  z-index:1;
+  width:min(92vw, 720px); /* как было изначально — гарантированно видно везде */
+  aspect-ratio:1/1;
+}
 #wheel{
   width:100%; height:auto; display:block; border-radius:50%;
   box-shadow:0 20px 60px rgba(0,0,0,0.45);
 }
+/* крупные экраны — делаем колесо больше */
+@media (min-width: 1400px) and (min-height: 900px){
+  .wheel-wrap{
+    width:min(70vh, 960px); /* больше 720px, но не бесконечное */
+  }
+}
+
+/* горизонтальный мобильный / низкий экран —
+   уменьшаем колесо по высоте, чтобы влезло между топбаром и футером */
+@media (max-height: 600px) and (orientation: landscape){
+  .wheel-wrap{
+    /* берём минимум из ширины и "доступной высоты" */
+    width: min(
+      90vw,                   /* чтобы не упираться в края по ширине */
+      calc(100vh - 220px)     /* высота окна минус шапка + футер (приблизительно) */
+    );
+  }
+}
+
+
 
 
 .pointer{
