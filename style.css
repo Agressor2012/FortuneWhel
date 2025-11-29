@@ -1,6 +1,55 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
-#app{min-height:100%;display:flex;flex-direction:column;background:#0b0c10;color:#e3e6f0}
+#app{
+  min-height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  overflow:hidden;
+  background:#05060a;
+  color:#e3e6f0;
+}
+
+/* размытный фон вокруг игры */
+#app::before{
+  content:"";
+  position:fixed;
+  inset:-40px;
+  z-index:0;
+  background-image:url("./assets/bg/bg_f.webp");
+  background-size:cover;
+  background-position:center;
+  filter:blur(18px) saturate(1.1) brightness(0.7);
+  transform:scale(1.05);
+}
+/* центральное поле игры с min/max размерами */
+.game-frame{
+  position:relative;
+  z-index:1;
+  width:min(100vw - 32px, 1280px); /* max ширина игры на десктопе */
+  max-width:1280px;
+  min-width:960px;
+
+  min-height:600px;
+  max-height:900px;
+
+  border-radius:24px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  background:radial-gradient(140% 200% at 50% 0%, rgba(23,26,48,0.98), rgba(6,6,14,0.98));
+  box-shadow:0 28px 80px rgba(0,0,0,0.9);
+}
+
+/* чтобы всё внутри фрейма тянулось на его ширину, а не на весь экран */
+.topbar,
+.stage,
+.controls,
+.limits{
+  width:100%;
+}
+
 
 /* top/footer */
 .topbar,.controls{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,0.04);backdrop-filter:blur(6px)}
@@ -21,9 +70,17 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
 /* сцена + фон */
 .stage{
   position:relative;
-  display:flex;align-items:center;justify-content:center;
-  flex:1; overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:1;
+  overflow:hidden;
+
+  /* важно: даём запас сверху/снизу под колесо */
+  padding:16px 24px 12px;
+  box-sizing:border-box;
 }
+
 .stage::before{
   content:""; position:absolute; inset:0; z-index:0;
   background-position:center; background-repeat:no-repeat;
@@ -37,35 +94,37 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
 .wheel-wrap{
   position:relative;
   z-index:1;
-  width:min(92vw, 720px); /* как было изначально — гарантированно видно везде */
+
+  /* три ограничения сразу:
+     - не больше 80% ширины окна,
+     - не больше 720px,
+     - и не выше, чем "высота окна минус шапка+футер" (260px — запас на topbar+controls+лимиты)
+   */
+  width: min(80vw, 720px, calc(100vh - 260px));
   aspect-ratio:1/1;
 }
+
 #wheel{
   width:100%; height:auto; display:block; border-radius:50%;
   box-shadow:0 20px 60px rgba(0,0,0,0.45);
 }
-/* крупные экраны — делаем колесо больше */
-@media (min-width: 1400px) and (min-height: 900px){
-  .wheel-wrap{
-    width:min(70vh, 960px); /* больше 720px, но не бесконечное */
+
+
+/* @media (max-width: 960px){
+  .game-frame{
+    width:100vw;
+    min-width:0;
+    height:100vh;
+    max-height:none;
+    border-radius:0;
+    box-shadow:none;
   }
-}
 
-/* горизонтальный мобильный / низкий экран —
-   уменьшаем колесо по высоте, чтобы влезло между топбаром и футером */
-@media (max-height: 600px) and (orientation: landscape){
-  .wheel-wrap{
-    /* берём минимум из ширины и "доступной высоты" */
-    width: min(
-      90vw,                   /* чтобы не упираться в края по ширине */
-      calc(100vh - 220px)     /* высота окна минус шапка + футер (приблизительно) */
-    );
+  #app{
+    align-items:stretch;
+    justify-content:stretch;
   }
-}
-
-
-
-
+} */
 .pointer{
   position:absolute;
   top:50%;
@@ -455,8 +514,8 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
   display:flex;
   flex-direction:column;
   align-items:stretch;
-  min-width:150px;
-  max-width:200px;
+  width:200px;          /* фиксированная ширина */
+  height:230px;         /* фиксированная высота карточки */
   padding:10px 12px;
   border-radius:12px;
   background:rgba(8,10,24,0.94);
@@ -464,7 +523,6 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
   font-size:12px;
   box-shadow:0 16px 40px rgba(0,0,0,0.55);
 }
-
 .history-title{
   font-size:11px;
   letter-spacing:.12em;
@@ -480,6 +538,8 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
   display:flex;
   flex-direction:column;
   gap:4px;
+  flex:1;
+  overflow-y:auto;      /* если записей больше, просто скролл внутри */
 }
 
 .history-list li{
@@ -505,100 +565,104 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
   opacity:.85;
 }
 
-/* ===== Мобилка: история сверху в линию ===== */
-@media (max-width: 768px){
+/* ===== Мобилка ПОРТРЕТ: история сверху, 2 ряда ===== */
+@media (max-width: 768px) and (orientation: portrait){
   .history-panel{
     width:100%;
     max-width:none;
+    height:120px; /* фикс по высоте */
+    padding:8px 10px;
     border-radius:0;
     background:linear-gradient(90deg,rgba(15,18,35,0.95),rgba(20,16,36,0.95));
     box-shadow:none;
+    font-size:11px;
+  }
+
+  .history-title{
+    margin-bottom:4px;
   }
 
   .history-list{
-    flex-direction:row;
-    gap:6px;
-    overflow-x:auto;
-    padding-bottom:2px;
-    scrollbar-width:none;
-  }
-
-  .history-list::-webkit-scrollbar{
-    display:none;
+    flex:1;
+    display:grid;
+    grid-template-columns:repeat(5, minmax(0,1fr)); /* 5 колонок -> до 10 элементов = 2 ряда */
+    grid-auto-rows:1fr;
+    gap:4px;
+    overflow:hidden; /* без скролла, просто заполняем карточку */
   }
 
   .history-list li{
-    flex:0 0 auto;
-    min-width:56px;
+    min-width:0;
     flex-direction:column;
     align-items:center;
-  }
-}
-/* ===== МОБИЛЬНАЯ ВЕРТИКАЛЬ: панель якорем снизу ===== */
-@media (max-width: 768px) and (orientation: portrait){
-  /* чтобы высоты точно хватало для sticky */
-  body.is-mobile #app{
-    min-height:100vh;
-  }
-
-  body.is-mobile .stage{
-    flex:1;
-  }
-
-  body.is-mobile .controls{
-    position:sticky;
-    bottom:0;
-    left:0;
-    right:0;
-    z-index:5;
-
-    /* панель в колонку */
-    flex-direction:column;
-    flex-wrap:nowrap;
-    align-items:stretch;
-    justify-content:flex-start;
-    gap:8px;
-
-    /* визуал док-панели */
-    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-    border-radius:16px 16px 0 0;
-    background:rgba(8,9,18,0.98);
-    backdrop-filter:blur(16px);
-  }
-
-  /* ставки и режимы растягиваем по ширине */
-  body.is-mobile .controls .bet,
-  body.is-mobile .controls .modes{
-    width:100%;
     justify-content:center;
-  }
-
-  /* SPIN — широкая кнопка во всю строку */
-  body.is-mobile .controls .spin{
-    flex:0 0 auto;
-    width:100%;
-  }
-
-  /* AUTO — компактная кнопка справа */
-  body.is-mobile .controls #btn-autoplay{
-    flex:0 0 auto;
-    align-self:flex-end;
-  }
-
-  /* лимиты — маленькая подпись под панелью */
-  body.is-mobile .limits{
-    font-size:10px;
-    text-align:center;
-    opacity:0.75;
-    padding:4px 8px;
+    padding:3px 4px;
   }
 }
+
+/* ===== МОБИЛЬНЫЙ ПОРТРЕТ: история над нижним UI, 2 ряда ===== */
+@media (max-width: 768px) and (orientation: portrait){
+  /* сцена растягивается, чтобы история ушла вниз, к контролам */
+  .stage{
+    display:flex;
+    align-items:stretch;
+  }
+
+  .stage-inner{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between; /* колесо сверху, история снизу */
+    gap:8px;
+    padding:8px 12px 0;
+  }
+
+  /* колесо по центру, без лишнего масштабирования (дублируем на всякий) */
+  .wheel-wrap{
+    width:min(100%, 360px);
+    max-width:360px;
+    margin-inline:auto;
+  }
+
+  .history-panel{
+    width:100%;
+    max-width:none;
+    height:110px; /* фиксированная высота блока под 2 ряда */
+    padding:8px 10px;
+    border-radius:12px 12px 0 0;
+    background:linear-gradient(90deg,rgba(15,18,35,0.95),rgba(20,16,36,0.95));
+    box-shadow:none;
+    font-size:11px;
+    margin-top:8px;
+  }
+
+  .history-title{
+    margin-bottom:4px;
+  }
+
+  .history-list{
+    flex:1;
+    display:grid;
+    grid-template-columns:repeat(5, minmax(0,1fr)); /* 5 колонок => до 10 записей = 2 ряда */
+    grid-auto-rows:1fr;
+    gap:4px;
+    overflow:hidden; /* без скролла, всё в «карточке» */
+  }
+
+  .history-list li{
+    min-width:0;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:3px 4px;
+  }
+}
+
 /* ===== МОБИЛЬНАЯ ГОРИЗОНТАЛЬ: две колонки ===== */
 @media (max-width: 1024px) and (orientation: landscape){
-  /* превращаем #app в сетку:
-     2 столбца (сцена / контролы) и 3 строки (топбар / контент / лимиты) */
-  body.is-mobile #app{
+  body.is-mobile .game-frame{
     min-height:100vh;
+    max-height:100vh;
     display:grid;
     grid-template-columns:minmax(0,3fr) minmax(0,2fr);
     grid-template-rows:auto 1fr auto;
@@ -637,7 +701,6 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
     padding:4px 8px;
   }
 
-  /* чтобы элементы в панели занимали всю доступную ширину */
   body.is-mobile .controls .bet,
   body.is-mobile .controls .modes,
   body.is-mobile .controls .spin,
@@ -645,9 +708,37 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
     width:100%;
   }
 
-  /* SPIN можно чуть выделить по высоте */
   body.is-mobile .controls .spin{
     padding-top:12px;
     padding-bottom:12px;
+  }
+}
+
+/* ===== МОБИЛЬНЫЙ ПОРТРЕТ: отдельный фрейм по центру ===== */
+@media (max-width: 768px) and (orientation: portrait){
+  #app{
+    align-items:center;
+    justify-content:center;
+  }
+
+  .game-frame{
+    /* ширина окна игры */
+    width: min(100vw - 24px, 420px);
+    max-width: 420px;
+    min-width: 320px;
+
+    /* высота окна игры */
+    height: min(100vh - 24px, 780px);
+    max-height: 780px;
+    min-height: 568px;
+
+    border-radius: 20px;
+    box-shadow: 0 20px 70px rgba(0,0,0,0.9);
+  }
+  .wheel-wrap{
+    /* колесо живёт внутри окна игры, не шире его */
+    width: min(100%, 360px);
+    max-width: 360px;
+    margin-inline:auto; /* по центру */
   }
 }
