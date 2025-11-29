@@ -427,3 +427,227 @@ dialog::backdrop{background:rgba(0,0,0,.3)}
     transform:translate(-50%, -110%) scale(1.4);
   }
 }
+/* ===== История спинов справа (desktop) ===== */
+
+.stage-inner{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:24px;
+  width:100%;
+  max-width:1200px;
+  margin:0 auto;
+  padding:0 16px;
+}
+
+/* на узких экранах история и колесо становятся в колонку */
+@media (max-width: 768px){
+  .stage-inner{
+    flex-direction:column;
+    gap:8px;
+    padding:0 8px;
+  }
+}
+
+.history-panel{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  min-width:150px;
+  max-width:200px;
+  padding:10px 12px;
+  border-radius:12px;
+  background:rgba(8,10,24,0.94);
+  color:#cbd2ff;
+  font-size:12px;
+  box-shadow:0 16px 40px rgba(0,0,0,0.55);
+}
+
+.history-title{
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  opacity:.8;
+  margin-bottom:4px;
+}
+
+.history-list{
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+
+.history-list li{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:4px 6px;
+  border-radius:8px;
+  background:rgba(20,24,40,0.9);
+}
+
+.history-list li.history-empty{
+  justify-content:center;
+  opacity:.6;
+}
+
+.history-mult{
+  font-weight:600;
+}
+
+.history-win{
+  font-variant-numeric:tabular-nums;
+  opacity:.85;
+}
+
+/* ===== Мобилка: история сверху в линию ===== */
+@media (max-width: 768px){
+  .history-panel{
+    width:100%;
+    max-width:none;
+    border-radius:0;
+    background:linear-gradient(90deg,rgba(15,18,35,0.95),rgba(20,16,36,0.95));
+    box-shadow:none;
+  }
+
+  .history-list{
+    flex-direction:row;
+    gap:6px;
+    overflow-x:auto;
+    padding-bottom:2px;
+    scrollbar-width:none;
+  }
+
+  .history-list::-webkit-scrollbar{
+    display:none;
+  }
+
+  .history-list li{
+    flex:0 0 auto;
+    min-width:56px;
+    flex-direction:column;
+    align-items:center;
+  }
+}
+/* ===== МОБИЛЬНАЯ ВЕРТИКАЛЬ: панель якорем снизу ===== */
+@media (max-width: 768px) and (orientation: portrait){
+  /* чтобы высоты точно хватало для sticky */
+  body.is-mobile #app{
+    min-height:100vh;
+  }
+
+  body.is-mobile .stage{
+    flex:1;
+  }
+
+  body.is-mobile .controls{
+    position:sticky;
+    bottom:0;
+    left:0;
+    right:0;
+    z-index:5;
+
+    /* панель в колонку */
+    flex-direction:column;
+    flex-wrap:nowrap;
+    align-items:stretch;
+    justify-content:flex-start;
+    gap:8px;
+
+    /* визуал док-панели */
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-radius:16px 16px 0 0;
+    background:rgba(8,9,18,0.98);
+    backdrop-filter:blur(16px);
+  }
+
+  /* ставки и режимы растягиваем по ширине */
+  body.is-mobile .controls .bet,
+  body.is-mobile .controls .modes{
+    width:100%;
+    justify-content:center;
+  }
+
+  /* SPIN — широкая кнопка во всю строку */
+  body.is-mobile .controls .spin{
+    flex:0 0 auto;
+    width:100%;
+  }
+
+  /* AUTO — компактная кнопка справа */
+  body.is-mobile .controls #btn-autoplay{
+    flex:0 0 auto;
+    align-self:flex-end;
+  }
+
+  /* лимиты — маленькая подпись под панелью */
+  body.is-mobile .limits{
+    font-size:10px;
+    text-align:center;
+    opacity:0.75;
+    padding:4px 8px;
+  }
+}
+/* ===== МОБИЛЬНАЯ ГОРИЗОНТАЛЬ: две колонки ===== */
+@media (max-width: 1024px) and (orientation: landscape){
+  /* превращаем #app в сетку:
+     2 столбца (сцена / контролы) и 3 строки (топбар / контент / лимиты) */
+  body.is-mobile #app{
+    min-height:100vh;
+    display:grid;
+    grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+    grid-template-rows:auto 1fr auto;
+    grid-template-areas:
+      "topbar   topbar"
+      "stage    controls"
+      "limits   limits";
+  }
+
+  body.is-mobile .topbar{
+    grid-area:topbar;
+  }
+
+  body.is-mobile .stage{
+    grid-area:stage;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  body.is-mobile .controls{
+    grid-area:controls;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:center;
+    gap:10px;
+    padding:16px;
+  }
+
+  body.is-mobile .limits{
+    grid-area:limits;
+    text-align:center;
+    font-size:10px;
+    opacity:0.75;
+    padding:4px 8px;
+  }
+
+  /* чтобы элементы в панели занимали всю доступную ширину */
+  body.is-mobile .controls .bet,
+  body.is-mobile .controls .modes,
+  body.is-mobile .controls .spin,
+  body.is-mobile .controls #btn-autoplay{
+    width:100%;
+  }
+
+  /* SPIN можно чуть выделить по высоте */
+  body.is-mobile .controls .spin{
+    padding-top:12px;
+    padding-bottom:12px;
+  }
+}

@@ -150,6 +150,7 @@ const limitsEl = document.getElementById('limits');
 const toastEl = document.getElementById('toast');
 const rulesRtp = document.getElementById('rules-rtp');
 const rulesMax = document.getElementById('rules-maxwin');
+const historyListEl = document.getElementById('history-list')
 // центр колеса — всплывающая сумма выигрыша
 const winPopupEl = document.getElementById('win-popup');
 
@@ -178,6 +179,56 @@ function showWinPopup(amountInt) {
   // запускаем новую анимацию
   winPopupEl.classList.add('show');
 }
+// ==== ИСТОРИЯ СПИНОВ (последние 10) ====
+const MAX_HISTORY_ITEMS = 10;
+const spinHistory = [];
+
+function renderHistory() {
+  if (!historyListEl) return;
+
+  historyListEl.innerHTML = '';
+
+  if (!spinHistory.length) {
+    const li = document.createElement('li');
+    li.className = 'history-empty';
+    li.textContent = '—';
+    historyListEl.appendChild(li);
+    return;
+  }
+
+  for (const item of spinHistory) {
+    const li = document.createElement('li');
+    if (item.win > 0) li.classList.add('win-positive');
+
+    const multEl = document.createElement('span');
+    multEl.className = 'history-mult';
+    multEl.textContent = `${item.mult}x`;
+
+    const winEl = document.createElement('span');
+    winEl.className = 'history-win';
+    winEl.textContent = item.win > 0 ? fmtMoneyInt(item.win) : '—';
+
+    li.appendChild(multEl);
+    li.appendChild(winEl);
+    historyListEl.appendChild(li);
+  }
+}
+
+function addHistoryEntry({ mult, win, bet }) {
+  const m = Number.isFinite(mult) ? mult : 0;
+  const w = Number.isFinite(win) ? win : 0;
+  const b = Number.isFinite(bet) ? bet : 0; // на будущее, если пригодится
+
+  spinHistory.unshift({ mult: m, win: w, bet: b });
+  if (spinHistory.length > MAX_HISTORY_ITEMS) {
+    spinHistory.length = MAX_HISTORY_ITEMS;
+  }
+  renderHistory();
+}
+
+// стартовое состояние — пустая история
+renderHistory();
+
 
 // BET MENU dialog
 const dlgBet = document.getElementById('bet-dialog');
@@ -772,7 +823,12 @@ if (outcome.win > 0) {
 }
 
 lblLastWin.textContent = fmtMoneyInt(outcome.win);
-
+// обновляем историю последних спинов
+addHistoryEntry({
+  mult: outcome.mult,
+  win: outcome.win,
+  bet: amount,
+});
 // сначала обновляем баланс по ответу /wallet/play
 if (res && res.balance && typeof res.balance.amount === 'number') {
   balanceAmount = res.balance.amount;

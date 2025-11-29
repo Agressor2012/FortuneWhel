@@ -32,15 +32,25 @@
 
 
 
-      <main class="stage">
-       <div class="wheel-wrap">
-  <canvas id="wheel" width="720" height="720" aria-label="wheel"></canvas>
-  <img class="pointer" src="./assets/marks/mark.png" alt="" aria-hidden="true">
-  <!-- всплывающий текст выигрыша в центре -->
-  <div id="win-popup" class="win-popup"></div>
-</div>
+     <main class="stage">
+  <div class="stage-inner">
+    <div class="wheel-wrap">
+      <canvas id="wheel" width="720" height="720" aria-label="wheel"></canvas>
+      <img class="pointer" src="./assets/marks/mark.png" alt="" aria-hidden="true">
+      <!-- всплывающий текст выигрыша в центре -->
+      <div id="win-popup" class="win-popup"></div>
+    </div>
 
-      </main>
+    <!-- панель истории спинов -->
+    <aside class="history-panel">
+      <div class="history-title">History</div>
+      <ul id="history-list" class="history-list">
+        <!-- сюда JS будет кидать элементы -->
+      </ul>
+    </aside>
+  </div>
+</main>
+
 
       <footer class="controls">
         <div class="bet">
@@ -59,6 +69,7 @@
         <button id="btn-spin" class="spin">SPIN</button>
         <button id="btn-autoplay" class="ghost" aria-pressed="false">AUTO</button>
       </footer>
+      
 <!-- BET MENU -->
     <dialog id="bet-dialog" aria-label="Bet menu">
       <div class="bet-modal">
