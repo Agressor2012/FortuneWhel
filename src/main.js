@@ -1,6 +1,6 @@
-import { MODES, expandSlots } from './config.js';
+import { MODES } from './config.js';
 import { Wheel } from './wheel.js';
-import { rgsInit, play, endRound, betEvent, balance as apiBalance, getEnv } from './api.js';
+import { rgsInit, play, endRound, betEvent, getEnv } from './api.js';
 
 
 const canvas = document.getElementById('wheel');
@@ -313,7 +313,7 @@ function rebuildWheelSlots() {
     wheel.setTextStyle(style);
   }
 
-  // 1) сначала пробуем использовать layout с бэка
+  // 1) пробуем использовать layout с бэка (конфиг Stake / RGS — источник правды)
   const modeCfg = modesConfigFromRgs[modeKey];
   if (modeCfg && Array.isArray(modeCfg.wheel) && modeCfg.wheel.length) {
     const slots = modeCfg.wheel.map(mult => ({
@@ -324,16 +324,10 @@ function rebuildWheelSlots() {
     return;
   }
 
-  // 2) fallback — старый локальный config.js, если вдруг бэк ничего не прислал
-  if (MODES[modeKey] && typeof expandSlots === 'function') {
-    const slots = expandSlots(MODES[modeKey]);
-    wheel.setSlots(slots);
-    return;
-  }
-
-  // 3) совсем аварийный fallback
+  // 2) аварийный fallback — один пустой сектор, если по какой-то причине конфиг не пришёл
   wheel.setSlots([{ mult: 0, label: '0x' }]);
 }
+
 
 // env
 const { lang, device } = getEnv();

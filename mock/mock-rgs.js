@@ -17,7 +17,6 @@ app.get('/', (_req, res) => res.sendFile(path.join(STATIC_DIR, 'index.html')));
 app.get('/index.html', (_req, res) => res.sendFile(path.join(STATIC_DIR, 'index.html')));
 const crypto = require('crypto');
 
-app.use(express.json());
 
 const store = {
   serverSeed: crypto.randomBytes(32).toString('hex'),
@@ -73,13 +72,6 @@ maxWinX: MAX_WIN_X // берём из режима LUCK (у тебя сейча�
 };
 
 
-
-function expandSlots(mode) {
-  const arr = [];
-  mode.slots.forEach(seg => { for (let i=0;i<seg.count;i++) arr.push(seg.mult); });
-  return arr;
-}
-
 function ensureBalance(sessionID) {
   if (!store.balances.has(sessionID)) store.balances.set(sessionID, 10000000); // $10.00
   return store.balances.get(sessionID);
@@ -98,14 +90,6 @@ app.post('/wallet/balance', (req, res) => {
   res.json({ balance: { amount: bal, currency: 'USD' } });
 });
 
-function pickIndexPF(serverSeed, clientSeed, nonce, slotsLen) {
-  // HMAC-SHA256(serverSeed, `${clientSeed}:${nonce}`) -> number [0,1)
-  const h = crypto.createHmac('sha256', serverSeed).update(`${clientSeed}:${nonce}`).digest();
-  // use first 8 bytes as uint64
-  const val = h.readBigUInt64BE(0);
-  const frac = Number(val) / Number(2n**64n);
-  return Math.floor(frac * slotsLen);
-}
 function drawTwoUniforms(serverSeed, clientSeed, nonce) {
   // HMAC-SHA256(serverSeed, `${clientSeed}:${nonce}`) -> 32 байта
   const h = crypto.createHmac('sha256', serverSeed)

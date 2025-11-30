@@ -17,7 +17,7 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
   position:fixed;
   inset:-40px;
   z-index:0;
-  background-image:url("./assets/bg/bg_f.webp");
+  background-image:url("./assets/bg/bg_f.png");
   background-size:cover;
   background-position:center;
   filter:blur(18px) saturate(1.1) brightness(0.7);
@@ -87,7 +87,7 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
   background-size:contain; /* не обрезаем фон */
   background-color:#0b0c10;
   /* подставь свои ассеты при желании */
-  background-image:url("./assets/bg/bg_f.webp");
+  background-image:url("./assets/bg/bg_f.png");
 }
 
 /* колесо + маркер — базовый размер */
@@ -110,21 +110,6 @@ html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial}
 }
 
 
-/* @media (max-width: 960px){
-  .game-frame{
-    width:100vw;
-    min-width:0;
-    height:100vh;
-    max-height:none;
-    border-radius:0;
-    box-shadow:none;
-  }
-
-  #app{
-    align-items:stretch;
-    justify-content:stretch;
-  }
-} */
 .pointer{
   position:absolute;
   top:50%;

@@ -1,16 +1,14 @@
 
 
 export class Wheel {
-  constructor(canvas, ui) {
+  constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.ui = ui;
     this.rotation = 0; // radians
     this.slots = [];
-    this.colors = ["#1f51ff","#00c2ff","#7f5af0","#ff4d9d","#36e2a4","#ffd166","#ef476f","#06d6a0"]; // для подсветки и пульса текста
     this.highlightIndex = -1;
     this.pulseScale = 1;
-      // 👇 настройки текста по умолчанию
+    // 👇 настройки текста по умолчанию
     this.textStyle = {
       fontSize: 60,        // px
       radiusOffset: 90,    // сколько отнять от wedgeRadius
